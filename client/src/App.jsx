@@ -30,8 +30,9 @@ import { sounds } from './services/soundEffects';
 import { supabase, isSupabaseConfigured } from './services/supabase';
 import ParentAccountGate from './components/ParentAccountGate';
 import ChildProfileSetup from './components/ChildProfileSetup';
+import SchoolWorkspace from './components/SchoolWorkspace';
 
-function LearningApp() {
+function LearningApp({ onOpenSchool }) {
   // Navigation mode: 'kids' (Khan Academy Kids App) | 'parent' (Parent Dashboard)
   const [appMode, setAppMode] = useState('kids');
   const [parentTab, setParentTab] = useState('screen1'); // 'screen1' | 'analytics' | 'tracker' | 'screen2'
@@ -283,6 +284,7 @@ function LearningApp() {
             setAppMode('kids');
           }}
           onSignOut={() => supabase.auth.signOut()}
+          onOpenSchool={onOpenSchool}
           onLaunchMathPractice={(modKey = 'addition') => {
             sounds.playPop(480);
             setAppMode('kids');
@@ -591,5 +593,18 @@ export default function App() {
   }
   if (session === undefined) return <main className="parent-account-screen"><p>Loading your family space…</p></main>;
   if (!session) return <ParentAccountGate />;
-  return <LearningApp />;
+  return <AuthenticatedWorkspace />;
+}
+
+function AuthenticatedWorkspace() {
+  const [workspace, setWorkspace] = useState('');
+  if (workspace === 'family') return <LearningApp onOpenSchool={() => setWorkspace('school')} />;
+  if (workspace === 'school') return <SchoolWorkspace onBack={() => setWorkspace('')} />;
+  return <main className="parent-account-screen"><section className="parent-account-card workspace-picker-card">
+    <div className="parent-account-icon" aria-hidden="true">🌱</div>
+    <p className="parent-account-eyebrow">YOUR LEARNING SPACE</p><h1>Where would you like to go?</h1>
+    <p className="parent-account-copy">Use the family learning app or open the school classroom workspace.</p>
+    <div className="workspace-picker-actions"><button onClick={() => setWorkspace('family')}>Family learning</button><button onClick={() => setWorkspace('school')}>School workspace</button></div>
+    <button type="button" className="parent-account-toggle" onClick={() => supabase.auth.signOut()}>Sign out</button>
+  </section></main>;
 }

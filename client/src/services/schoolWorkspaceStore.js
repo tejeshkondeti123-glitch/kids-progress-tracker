@@ -1,0 +1,139 @@
+import { STARTER_LESSONS, starterQuestions } from './starterLessonContent';
+
+const STORAGE_KEY = 'learning-school-workspace-demo-v1';
+const id = () => crypto.randomUUID();
+const code = () => crypto.randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase();
+const today = () => new Date().toISOString().slice(0, 10);
+const year = () => { const d = new Date(); const start = d.getMonth() < 3 ? d.getFullYear() - 1 : d.getFullYear(); return `${start}-${String(start + 1).slice(-2)}`; };
+
+function initialData() {
+  const classroom = { id: id(), name: 'Class 1 A', grade: 1, year: year(), code: code(), teacher: 'Teacher A' };
+  const students = ['Student A', 'Student B', 'Student C'].map((alias) => ({ id: id(), alias, classIds: [classroom.id], parentCode: code() }));
+  return { classes: [classroom], students, lessons: [], attempts: [], sessions: [], notes: [], materials: [] };
+}
+
+export function loadWorkspace() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch { /* A fresh workspace is available if browser storage is unavailable. */ }
+  const data = initialData();
+  try { saveWorkspace(data); } catch { /* The workspace can still be used for this session. */ }
+  return data;
+}
+
+export function saveWorkspace(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+export function addClass(data, { name, grade, teacher, academicYear }) {
+  const classroom = { id: id(), name: name.trim(), grade: Number(grade), teacher: teacher.trim(), year: academicYear.trim(), code: code() };
+  return { data: { ...data, classes: [...data.classes, classroom] }, classroom };
+}
+
+export function joinClass(data, classCode, alias) {
+  const classroom = data.classes.find((item) => item.code === classCode.trim().toUpperCase());
+  if (!classroom) throw new Error('Class code not found on this device.');
+  const student = { id: id(), alias: alias.trim(), classIds: [classroom.id], parentCode: code() };
+  return { data: { ...data, students: [...data.students, student] }, student };
+}
+
+export function promoteStudent(data, studentId, classId) {
+  return { ...data, students: data.students.map((student) => student.id === studentId ? { ...student, classIds: [...new Set([...student.classIds, classId])] } : student) };
+}
+
+export function assignLesson(data, lesson) {
+  const created = { ...lesson, id: id(), createdAt: new Date().toISOString(), taughtOn: lesson.taughtOn || today(), status: 'assigned' };
+  return { data: { ...data, lessons: [...data.lessons, created] }, lesson: created };
+}
+
+export function startAttempt(data, lessonId, studentId) {
+  const existing = data.sessions.find((session) => session.lessonId === lessonId && session.studentId === studentId);
+  if (existing) return { data, session: existing };
+  const session = { id: id(), lessonId, studentId, startedAt: Date.now() };
+  return { data: { ...data, sessions: [...data.sessions, session] }, session };
+}
+
+export function submitAttempt(data, sessionId, answers) {
+  const session = data.sessions.find((item) => item.id === sessionId);
+  if (!session) throw new Error('Start the check-up first.');
+  if (data.attempts.some((item) => item.sessionId === sessionId)) return data;
+  const lesson = data.lessons.find((item) => item.id === session.lessonId);
+  const correct = lesson.questions.map((question, index) => {
+    const answer = answers[index];
+    if (question.type === 'fill_blank') return String(answer ?? '').trim().toLocaleLowerCase() === String(question.answer).trim().toLocaleLowerCase();
+    return answer === question.answer;
+  });
+  const durationSeconds = Math.min(lesson.minutes * 60, Math.max(0, Math.round((Date.now() - session.startedAt) / 1000)));
+  const attempt = { id: id(), sessionId, lessonId: lesson.id, studentId: session.studentId, answers, correct, score: correct.filter(Boolean).length, total: correct.length, durationSeconds, submittedAt: new Date().toISOString() };
+  const needsSupport = attempt.total > 0 && attempt.score / attempt.total < 0.7 && lesson.kind !== 'support';
+  const followUp = needsSupport ? {
+    ...lesson, id: id(), kind: 'support', target: session.studentId, status: 'assigned',
+    minutes: Math.max(5, Math.min(lesson.minutes, 10)), createdAt: new Date().toISOString(),
+    questions: [...lesson.questions].reverse().map((question) => ({ ...question, choices: [...question.choices] })),
+  } : null;
+  return { ...data, attempts: [...data.attempts, attempt], lessons: followUp ? [...data.lessons, followUp] : data.lessons };
+}
+
+export function releaseLesson(data, lessonId) {
+  return { ...data, lessons: data.lessons.map((lesson) => lesson.id === lessonId ? { ...lesson, status: 'released', releasedAt: new Date().toISOString() } : lesson) };
+}
+
+export function addNote(data, studentId, note, observation, topic = '') {
+  return { ...data, notes: [...data.notes, { id: id(), studentId, note: note.trim(), observation, topic, createdAt: new Date().toISOString() }] };
+}
+
+export function addMaterial(data, material) {
+  const created = { ...material, id: id(), createdAt: new Date().toISOString() };
+  return { data: { ...data, materials: [...data.materials, created] }, material: created };
+}
+
+export function starterFor(grade, subject) {
+  return STARTER_LESSONS.find((unit) => unit.grade === Number(grade) && unit.subject === subject) || null;
+}
+
+export function buildStarterQuestions(unit) {
+  return starterQuestions(unit).map((question) => ({ ...question, choices: [...question.choices] }));
+}
+
+function openFiles() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('learning-school-workspace-files', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('pdfs');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function storePdf(file) {
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) throw new Error('Choose a PDF file.');
+  const db = await openFiles();
+  const key = id();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction('pdfs', 'readwrite');
+    transaction.objectStore('pdfs').put(file, key);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+  return key;
+}
+
+export async function getPdfFile(key) {
+  const db = await openFiles();
+  const file = await new Promise((resolve, reject) => {
+    const request = db.transaction('pdfs').objectStore('pdfs').get(key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  db.close();
+  if (!file) throw new Error('This PDF is no longer on this device.');
+  return file;
+}
+
+export async function openPdf(key) {
+  const file = await getPdfFile(key);
+  const url = URL.createObjectURL(file);
+  window.open(url, '_blank', 'noopener,noreferrer');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

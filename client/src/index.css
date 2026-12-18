@@ -5983,3 +5983,52 @@ body {
   .guided-learning-body { gap: 10px; padding: 13px 16px 18px; }
   .guided-learning-header h2 { font-size: 19px; }
 }
+
+/* School planning workspace */
+.workspace-picker-actions { display: grid; gap: 10px; margin: 20px 0 8px; }
+.workspace-picker-actions button, .school-workspace button {
+  border: 0; border-radius: 10px; background: #26784e; color: #fff;
+  padding: 11px 15px; font: inherit; font-weight: 700; cursor: pointer;
+}
+.workspace-picker-actions button:hover, .school-workspace button:hover { background: #1d613e; }
+.school-workspace { min-height: 100vh; padding: clamp(16px, 3vw, 40px); background: #f2f6ef; color: #243d2d; }
+.school-topbar { max-width: 1200px; margin: 0 auto 18px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.school-topbar h1 { margin: 3px 0 0; font-size: clamp(27px, 4vw, 42px); line-height: 1.1; }
+.school-eyebrow { color: #47745a; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.school-workspace .school-back-button, .school-workspace .school-file-button { background: #fff; color: #286044; border: 1px solid #c9daca; }
+.school-local-notice, .school-message, .school-tabs, .school-grid, .school-panel, .school-footer { max-width: 1200px; margin-left: auto; margin-right: auto; }
+.school-local-notice { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 12px 16px; border: 1px solid #e4d49b; border-radius: 12px; background: #fff8df; color: #674d13; }
+.school-message { padding: 10px 0; color: #24643f; font-weight: 700; }
+.school-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 16px 0; }
+.school-tabs button { flex: 0 0 auto; background: #fff; color: #365b43; border: 1px solid #d0dfd0; }
+.school-tabs button.active { background: #26784e; color: #fff; border-color: #26784e; }
+.school-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.school-panel { background: #fff; border: 1px solid #d8e4d7; border-radius: 18px; padding: clamp(16px, 2.5vw, 28px); box-shadow: 0 8px 24px #304a3010; min-width: 0; }
+.school-panel h2 { margin: 0 0 8px; font-size: 23px; }
+.school-panel h3 { margin: 18px 0 8px; font-size: 18px; }
+.school-panel p, .school-panel li { line-height: 1.5; }
+.school-panel form, .school-question-editor { display: grid; gap: 12px; }
+.school-panel form { margin-top: 14px; }
+.school-panel label { display: grid; gap: 5px; font-size: 14px; font-weight: 700; }
+.school-panel input:not([type=radio]), .school-panel select, .school-panel textarea { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #c9d8c9; border-radius: 9px; background: #fff; padding: 10px; font: inherit; color: #243d2d; }
+.school-panel textarea { resize: vertical; }
+.school-question-editor { margin: 0; padding: 12px; border: 1px solid #d7e4d6; border-radius: 11px; }
+.school-question-editor legend { padding: 0 5px; font-weight: 800; text-transform: capitalize; }
+.school-panel .school-option { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.school-list { display: grid; gap: 8px; }
+.school-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-top: 1px solid #e7eee5; }
+.school-row div, .school-result-detail { display: grid; gap: 4px; }
+.school-row small, .school-result-detail small, .school-footer, .school-hint { color: #617466; }
+.school-row code, .school-panel code { background: #eaf3e8; color: #24523a; border-radius: 6px; padding: 4px 7px; font-weight: 800; }
+.school-score { color: #26784e; font-weight: 800; }
+.school-suggestion, .school-result-detail { margin: 10px 0; padding: 12px; border-radius: 11px; background: #f2f7ef; }
+.school-result-detail p { margin: 3px 0; }
+.school-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.school-footer { padding: 18px 0; font-size: 13px; }
+.school-panel details { margin: 10px 0; }
+.school-panel summary { cursor: pointer; color: #276344; font-weight: 700; }
+@media (max-width: 760px) {
+  .school-grid { grid-template-columns: 1fr; }
+  .school-topbar { gap: 10px; }
+  .school-row { align-items: flex-start; flex-wrap: wrap; }
+}

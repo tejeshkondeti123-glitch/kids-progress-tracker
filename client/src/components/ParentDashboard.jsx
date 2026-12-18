@@ -24,6 +24,7 @@ export default function ParentDashboard({
   onReloadSummary,
   onReturnToKidsApp,
   onSignOut,
+  onOpenSchool,
   onLaunchMathPractice,
   courseProgress,
   onOpenCourseMap,
@@ -102,6 +103,7 @@ export default function ParentDashboard({
             <span className="live-status-text">Live</span>
           </span>
           {onSignOut && <button type="button" className="parent-signout-button" onClick={onSignOut}>Sign out</button>}
+          {onOpenSchool && <button type="button" className="parent-signout-button" onClick={onOpenSchool}>School workspace</button>}
         </div>
       </div>
 
