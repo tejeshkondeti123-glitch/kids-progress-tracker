@@ -1,5 +1,5 @@
 // client/src/components/AlphabetSafariGame.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { PeckBird } from './Characters';
 import { sounds } from '../services/soundEffects';
 import { recordLearningActivity } from '../services/api';
@@ -43,10 +43,12 @@ export default function AlphabetSafariGame({
   onClose,
   onCompleteActivity,
 }) {
+  const sessionStartedAt = useRef(Date.now());
   const [roundIdx, setRoundIdx] = useState(0);
   const [selectedWord, setSelectedWord] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [mistakes, setMistakes] = useState(0);
+  const [missedRounds, setMissedRounds] = useState(new Set());
   const [isCompleted, setIsCompleted] = useState(false);
 
   const round = ALPHABET_ROUNDS[roundIdx];
@@ -75,6 +77,7 @@ export default function AlphabetSafariGame({
       sounds.playGentleTryAgain();
       setFeedback('try_again');
       setMistakes((prev) => prev + 1);
+      setMissedRounds((prev) => new Set(prev).add(roundIdx));
       sounds.speak(`Listen closely for the ${round.phonicsSound} sound!`);
     }
   };
@@ -83,7 +86,8 @@ export default function AlphabetSafariGame({
     setIsCompleted(true);
     sounds.playFanfare();
 
-    const finalStatus = mistakes === 0 ? 'practiced' : 'needs_more_practice';
+    const correctCount = ALPHABET_ROUNDS.length - missedRounds.size;
+    const finalStatus = correctCount === ALPHABET_ROUNDS.length ? 'mastered' : correctCount >= 2 ? 'practiced' : 'needs_more_practice';
     const desc =
       mistakes === 0
         ? `Practiced phonics and letter sounds with Peck with high accuracy!`
@@ -95,10 +99,13 @@ export default function AlphabetSafariGame({
         subject: 'Reading',
         description: desc,
         status: finalStatus,
-        practiceCount: 1,
+        correctCount,
+        questionCount: ALPHABET_ROUNDS.length,
+        attemptCount: ALPHABET_ROUNDS.length + mistakes,
+        durationSeconds: Math.round((Date.now() - sessionStartedAt.current) / 1000),
       });
       if (onCompleteActivity) {
-        onCompleteActivity({ skill: 'Letter Sounds', status: finalStatus });
+        onCompleteActivity({ skill: 'Letter Sounds', status: finalStatus, correctCount, questionCount: ALPHABET_ROUNDS.length });
       }
     } catch (err) {
       console.error('Error saving phonics session:', err);

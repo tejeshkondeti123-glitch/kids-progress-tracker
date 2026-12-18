@@ -1,5 +1,5 @@
 // client/src/components/CountingPartyGame.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { KodiBear } from './Characters';
 import { sounds } from '../services/soundEffects';
 import { recordLearningActivity } from '../services/api';
@@ -34,11 +34,13 @@ export default function CountingPartyGame({
   onClose,
   onCompleteActivity,
 }) {
+  const sessionStartedAt = useRef(Date.now());
   const [currentRoundIdx, setCurrentRoundIdx] = useState(0);
   const [countedIndices, setCountedIndices] = useState(new Set());
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [feedback, setFeedback] = useState(null); // 'correct' | 'try_again'
   const [errorsCount, setErrorsCount] = useState(0);
+  const [wrongRounds, setWrongRounds] = useState(new Set());
   const [isCompleted, setIsCompleted] = useState(false);
   const [starsAwarded, setStarsAwarded] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
@@ -83,6 +85,7 @@ export default function CountingPartyGame({
       sounds.playGentleTryAgain();
       setFeedback('try_again');
       setErrorsCount((prev) => prev + 1);
+      setWrongRounds((prev) => new Set(prev).add(currentRoundIdx));
       sounds.speak(`Let's count them again! Tap each one.`);
     }
   };
@@ -93,7 +96,8 @@ export default function CountingPartyGame({
     sounds.playFanfare();
 
     setIsSaving(true);
-    const finalStatus = errorsCount === 0 ? 'practiced' : 'needs_more_practice';
+    const correctCount = ROUNDS.length - wrongRounds.size;
+    const finalStatus = correctCount === ROUNDS.length ? 'mastered' : correctCount >= 2 ? 'practiced' : 'needs_more_practice';
     const desc =
       errorsCount === 0
         ? `Practiced counting 1-10 with Kodi with full accuracy!`
@@ -105,10 +109,13 @@ export default function CountingPartyGame({
         subject: 'Math',
         description: desc,
         status: finalStatus,
-        practiceCount: 1,
+        correctCount,
+        questionCount: ROUNDS.length,
+        attemptCount: ROUNDS.length + errorsCount,
+        durationSeconds: Math.round((Date.now() - sessionStartedAt.current) / 1000),
       });
       if (onCompleteActivity) {
-        onCompleteActivity({ skill: 'Counting 1-10', status: finalStatus });
+        onCompleteActivity({ skill: 'Counting 1-10', status: finalStatus, correctCount, questionCount: ROUNDS.length });
       }
     } catch (err) {
       console.error('Error saving learning session:', err);

@@ -1,5 +1,5 @@
 // client/src/components/MathAdventureGame.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { KodiBear, SandyDingo, OlloDingo, ReyaRedPanda } from './Characters';
 import { sounds } from '../services/soundEffects';
 import { recordLearningActivity } from '../services/api';
@@ -162,6 +162,7 @@ export default function MathAdventureGame({
   onClose,
   onCompleteActivity,
 }) {
+  const sessionStartedAt = useRef(Date.now());
   const [currentModuleKey, setCurrentModuleKey] = useState(initialModule);
   const [roundIdx, setRoundIdx] = useState(0);
 
@@ -178,6 +179,7 @@ export default function MathAdventureGame({
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [feedback, setFeedback] = useState(null); // 'correct' | 'try_again'
   const [errorCount, setErrorCount] = useState(0);
+  const [missedRounds, setMissedRounds] = useState(new Set());
   const [isCompleted, setIsCompleted] = useState(false);
   const [starsAwarded, setStarsAwarded] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
@@ -207,6 +209,7 @@ export default function MathAdventureGame({
     setRoundIdx(0);
     setIsCompleted(false);
     setErrorCount(0);
+    setMissedRounds(new Set());
   };
 
   // ADDITION: Tap item to collect into basket
@@ -272,6 +275,7 @@ export default function MathAdventureGame({
       sounds.playGentleTryAgain();
       setFeedback('try_again');
       setErrorCount((prev) => prev + 1);
+      setMissedRounds((prev) => new Set(prev).add(roundIdx));
       sounds.speak('Almost! Let us count carefully and try again.');
     }
   };
@@ -283,7 +287,9 @@ export default function MathAdventureGame({
     sounds.playFanfare();
 
     setIsSaving(true);
-    const finalStatus = errorCount === 0 ? 'practiced' : 'needs_more_practice';
+    const questionCount = activeMod.rounds.length;
+    const correctCount = questionCount - missedRounds.size;
+    const finalStatus = correctCount === questionCount ? 'mastered' : correctCount >= Math.ceil(questionCount * 0.6) ? 'practiced' : 'needs_more_practice';
     const description =
       errorCount === 0
         ? `Mastered interactive ${activeMod.skill} challenges with 100% accuracy!`
@@ -295,7 +301,10 @@ export default function MathAdventureGame({
         subject: 'Math',
         description,
         status: finalStatus,
-        practiceCount: 1,
+        correctCount,
+        questionCount,
+        attemptCount: questionCount + errorCount,
+        durationSeconds: Math.round((Date.now() - sessionStartedAt.current) / 1000),
       });
 
       if (onCompleteActivity) {
@@ -303,6 +312,8 @@ export default function MathAdventureGame({
           skill: activeMod.skill,
           subject: 'Math',
           status: finalStatus,
+          correctCount,
+          questionCount,
         });
       }
     } catch (err) {
