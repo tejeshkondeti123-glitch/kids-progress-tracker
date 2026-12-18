@@ -1,5 +1,5 @@
 // client/src/components/ShapeSafariGame.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { OlloDingo } from './Characters';
 import { sounds } from '../services/soundEffects';
 import { recordLearningActivity } from '../services/api';
@@ -21,10 +21,12 @@ export default function ShapeSafariGame({
   onClose,
   onCompleteActivity,
 }) {
+  const sessionStartedAt = useRef(Date.now());
   const [currentItemIdx, setCurrentItemIdx] = useState(0);
   const [sortedCount, setSortedCount] = useState(0);
   const [feedback, setFeedback] = useState(null); // 'correct' | 'try_again'
   const [mistakes, setMistakes] = useState(0);
+  const [missedItems, setMissedItems] = useState(new Set());
   const [isCompleted, setIsCompleted] = useState(false);
 
   const currentItem = SHAPE_ITEMS[currentItemIdx];
@@ -56,6 +58,7 @@ export default function ShapeSafariGame({
       sounds.playGentleTryAgain();
       setFeedback('try_again');
       setMistakes((prev) => prev + 1);
+      setMissedItems((prev) => new Set(prev).add(currentItemIdx));
       sounds.speak(`Look closely! ${currentItem.hint}.`);
     }
   };
@@ -64,7 +67,8 @@ export default function ShapeSafariGame({
     setIsCompleted(true);
     sounds.playFanfare();
 
-    const finalStatus = mistakes === 0 ? 'practiced' : 'needs_more_practice';
+    const correctCount = SHAPE_ITEMS.length - missedItems.size;
+    const finalStatus = correctCount === SHAPE_ITEMS.length ? 'mastered' : correctCount >= 4 ? 'practiced' : 'needs_more_practice';
     const desc =
       mistakes === 0
         ? `Practiced identifying circles, squares, and triangles with Ollo!`
@@ -76,10 +80,13 @@ export default function ShapeSafariGame({
         subject: 'Math',
         description: desc,
         status: finalStatus,
-        practiceCount: 1,
+        correctCount,
+        questionCount: SHAPE_ITEMS.length,
+        attemptCount: SHAPE_ITEMS.length + mistakes,
+        durationSeconds: Math.round((Date.now() - sessionStartedAt.current) / 1000),
       });
       if (onCompleteActivity) {
-        onCompleteActivity({ skill: 'Shapes', status: finalStatus });
+        onCompleteActivity({ skill: 'Shapes', status: finalStatus, correctCount, questionCount: SHAPE_ITEMS.length });
       }
     } catch (err) {
       console.error('Error saving shape session:', err);

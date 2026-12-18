@@ -864,7 +864,7 @@ body {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  z-index: 9999;
+  z-index: 1500;
   background: #0f172a;
   color: #ffffff;
   padding: 12px 20px;
@@ -1531,8 +1531,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: 20px;
+  z-index: 2000;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -1544,6 +1546,9 @@ body {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
   border: 5px solid #38bdf8;
   overflow: hidden;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -5892,3 +5897,89 @@ body {
 
 
 
+/* Family account and learner setup */
+.parent-account-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(145deg, #effcf5, #fff8eb 58%, #f3f7ff);
+  color: #183529;
+  font-family: inherit;
+}
+.parent-account-card {
+  width: min(100%, 460px);
+  padding: clamp(24px, 6vw, 40px);
+  border: 1px solid rgba(42, 103, 72, .12);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 24px 70px rgba(33, 73, 53, .12);
+}
+.parent-account-icon { font-size: 42px; margin-bottom: 8px; }
+.parent-account-eyebrow { margin: 0 0 8px; color: #42845f; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.parent-account-card h1 { margin: 0; color: #183529; font-size: clamp(26px, 6vw, 34px); line-height: 1.15; }
+.parent-account-copy { margin: 12px 0 24px; color: #607166; line-height: 1.55; }
+.parent-account-form { display: grid; gap: 16px; }
+.parent-account-form label { display: grid; gap: 7px; color: #35513f; font-size: 14px; font-weight: 700; }
+.parent-account-form input, .parent-account-form select { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid #cad9cf; border-radius: 12px; background: white; color: #17392a; font: inherit; }
+.parent-account-form input:focus, .parent-account-form select:focus { outline: 3px solid rgba(61, 158, 103, .18); border-color: #3d9e67; }
+.parent-account-form button { min-height: 50px; border: 0; border-radius: 14px; background: #288652; color: white; font: inherit; font-weight: 800; cursor: pointer; }
+.parent-account-form button:disabled { opacity: .65; cursor: wait; }
+.parent-account-toggle { width: 100%; margin-top: 18px; padding: 8px; border: 0; background: none; color: #28794b; font: inherit; font-weight: 700; cursor: pointer; }
+.parent-account-message { margin: 0; padding: 11px 13px; border-radius: 10px; background: #fff5e7; color: #7b4b08; font-size: 14px; line-height: 1.45; }
+.parent-account-footnote { margin: 18px 0 0; color: #79867d; font-size: 12px; line-height: 1.45; text-align: center; }
+.parent-updates-panel { display: grid; gap: 20px; padding: clamp(18px, 4vw, 30px); color: #234333; }
+.parent-updates-header, .parent-weekly-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.parent-updates-header { justify-content: flex-start; }
+.parent-updates-header > span { font-size: 32px; }
+.parent-updates-panel h2, .parent-updates-panel h3, .parent-updates-panel p { margin-top: 0; }
+.parent-updates-header h2 { margin-bottom: 5px; font-size: 24px; }
+.parent-updates-header p, .parent-weekly-title p { margin-bottom: 0; color: #728176; }
+.parent-update-preferences, .parent-weekly-summary, .parent-updates-note { padding: 18px; border: 1px solid #e0eae2; border-radius: 18px; background: #fff; }
+.parent-update-email { margin: 0 0 12px; color: #64766a; font-size: 14px; overflow-wrap: anywhere; }
+.parent-update-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-top: 1px solid #edf2ed; cursor: pointer; }
+.parent-update-toggle span { display: grid; gap: 4px; }
+.parent-update-toggle small { color: #728176; line-height: 1.4; }
+.parent-update-toggle input { width: 22px; height: 22px; accent-color: #288652; flex: 0 0 auto; }
+.parent-weekly-title h3 { margin-bottom: 4px; font-size: 20px; }
+.parent-weekly-title > span { font-size: 27px; }
+.parent-weekly-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.parent-weekly-metrics div { display: grid; justify-items: center; gap: 3px; padding: 15px 7px; border-radius: 13px; background: #f2f8f2; text-align: center; }
+.parent-weekly-metrics strong { font-size: 24px; color: #267749; }
+.parent-weekly-metrics span { color: #68796c; font-size: 12px; }
+.parent-weekly-subjects, .parent-weekly-empty { margin: 15px 0 0; color: #566d5d; line-height: 1.5; }
+.parent-updates-note article { padding: 13px 0; border-top: 1px solid #edf2ed; }
+.parent-updates-note article p { margin: 5px 0; color: #5c6e62; }
+.parent-updates-note time { color: #879188; font-size: 12px; }
+.guided-learning-card { width: min(94vw, 680px); max-height: calc(100dvh - 24px); }
+.guided-learning-header { display: flex; align-items: center; gap: 13px; padding: 20px 22px 16px; border-bottom: 1px solid #edf2ed; }
+.guided-learning-header > div { flex: 1; }
+.guided-learning-header small { color: #657669; font-weight: 700; }
+.guided-learning-header h2 { margin: 4px 0 0; color: #203d2c; font-size: 22px; }
+.guided-learning-icon { font-size: 34px; }
+.guided-learning-body { display: grid; gap: 14px; padding: 18px 22px 24px; }
+.guided-learning-inquiry, .guided-learning-action { padding: 14px 16px; border-radius: 14px; background: #f1f8ef; }
+.guided-learning-action { background: #fff8e8; }
+.guided-learning-inquiry p, .guided-learning-action p { margin: 5px 0 0; color: #53685a; line-height: 1.5; }
+.guided-learning-question { padding-top: 6px; }
+.guided-learning-progress { margin: 0 0 5px; color: #6e7e72; font-size: 13px; font-weight: 700; }
+.guided-learning-question h3 { margin: 0 0 14px; color: #203d2c; font-size: 19px; }
+.guided-learning-choices { display: grid; gap: 9px; }
+.guided-learning-choice { min-height: 48px; padding: 11px 14px; border: 1px solid #d5e3d7; border-radius: 12px; background: #fff; color: #294635; text-align: left; font: inherit; cursor: pointer; }
+.guided-learning-choice.selected { border-color: #3b9661; background: #eff9f1; box-shadow: 0 0 0 2px rgba(59, 150, 97, .12); }
+.guided-learning-feedback { margin: 12px 0 0; font-weight: 700; }
+.guided-learning-feedback.correct { color: #237449; }
+.guided-learning-feedback.retry { color: #9a6121; }
+.guided-learning-next { width: 100%; min-height: 48px; margin-top: 16px; border: 0; border-radius: 13px; background: #288652; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.guided-learning-next:disabled { opacity: .55; cursor: not-allowed; }
+.parent-signout-button { padding: 7px 10px; border: 1px solid #d6e4d9; border-radius: 10px; background: white; color: #315a3f; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.math-mod-btn.subtraction-color, .math-mod-btn.multiplication-color, .math-mod-btn.division-color { display: none; }
+@media (max-width: 520px) { .parent-weekly-metrics { grid-template-columns: 1fr; } }
+
+@media (max-width: 600px) {
+  .game-overlay { align-items: flex-start; }
+  .game-modal-card { margin: auto 0; border-radius: 22px; border-width: 3px; }
+  .guided-learning-header { padding: 14px 16px 12px; }
+  .guided-learning-body { gap: 10px; padding: 13px 16px 18px; }
+  .guided-learning-header h2 { font-size: 19px; }
+}

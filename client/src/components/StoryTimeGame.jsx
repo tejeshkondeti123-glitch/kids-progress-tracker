@@ -1,5 +1,5 @@
 // client/src/components/StoryTimeGame.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ReyaRedPanda, KodiBear, OlloDingo } from './Characters';
 import { sounds } from '../services/soundEffects';
 import { recordLearningActivity } from '../services/api';
@@ -45,6 +45,7 @@ export default function StoryTimeGame({
   onClose,
   onCompleteActivity,
 }) {
+  const sessionStartedAt = useRef(Date.now());
   const [currentPageIdx, setCurrentPageIdx] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -98,7 +99,8 @@ export default function StoryTimeGame({
     setIsCompleted(true);
     sounds.playFanfare();
 
-    const finalStatus = mistakes === 0 ? 'practiced' : 'needs_more_practice';
+    const correctCount = mistakes === 0 ? 1 : 0;
+    const finalStatus = correctCount === 1 ? 'mastered' : 'needs_more_practice';
     const desc =
       mistakes === 0
         ? `Read "A Sunny Morning in the Camp" and demonstrated story comprehension!`
@@ -110,10 +112,13 @@ export default function StoryTimeGame({
         subject: 'Reading',
         description: desc,
         status: finalStatus,
-        practiceCount: 1,
+        correctCount,
+        questionCount: 1,
+        attemptCount: mistakes + 1,
+        durationSeconds: Math.round((Date.now() - sessionStartedAt.current) / 1000),
       });
       if (onCompleteActivity) {
-        onCompleteActivity({ skill: 'Story Comprehension', status: finalStatus });
+        onCompleteActivity({ skill: 'Story Comprehension', status: finalStatus, correctCount, questionCount: 1 });
       }
     } catch (err) {
       console.error('Error saving story session:', err);

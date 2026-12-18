@@ -5,6 +5,8 @@ import Screen2_TryThis from './Screen2_TryThis';
 import ProgressAnalyticsView from './ProgressAnalyticsView';
 import ActivityTrackerView from './ActivityTrackerView';
 import { CharacterAvatar } from './Characters';
+import ParentUpdatesView from './ParentUpdatesView';
+import { COURSE_LEVELS } from '../services/curriculumCourse';
 
 export default function ParentDashboard({
   activeChild,
@@ -21,6 +23,7 @@ export default function ParentDashboard({
   error,
   onReloadSummary,
   onReturnToKidsApp,
+  onSignOut,
   onLaunchMathPractice,
   courseProgress,
   onOpenCourseMap,
@@ -39,7 +42,7 @@ export default function ParentDashboard({
 
   const effectiveOpportunity = selectedOpportunity || summary?.practiceOpportunity;
   const completedCount = courseProgress?.completedLevelIds?.length || 0;
-  const percentComplete = Math.round((completedCount / 8) * 100);
+  const percentComplete = Math.round((completedCount / COURSE_LEVELS.length) * 100);
 
   const handleNavigateToScreen2 = (opportunity) => {
     if (opportunity) {
@@ -98,6 +101,7 @@ export default function ParentDashboard({
             <span className="status-dot"></span>
             <span className="live-status-text">Live</span>
           </span>
+          {onSignOut && <button type="button" className="parent-signout-button" onClick={onSignOut}>Sign out</button>}
         </div>
       </div>
 
@@ -109,10 +113,10 @@ export default function ParentDashboard({
             <span className="roadmap-title">
               {percentComplete >= 100
                 ? `🎓 Course Completed! ${activeChild?.name || 'Sarah'} graduated!`
-                : `Level Progression: Level ${courseProgress?.currentLevelNum || 4} of 8 (${percentComplete}% Mastered)`}
+                : `Learning Journey: Activity ${courseProgress?.currentLevelNum || 1} of ${COURSE_LEVELS.length} (${percentComplete}% explored)`}
             </span>
             <span className="roadmap-sub">
-              {completedCount} of 8 levels completed • Level-by-level
+              {completedCount} of {COURSE_LEVELS.length} activities completed • Play, explore and reflect
             </span>
           </div>
         </div>
@@ -174,6 +178,15 @@ export default function ParentDashboard({
               <span className="nav-tab-badge">Recommended</span>
             )}
           </button>
+
+          <button
+            type="button"
+            className={`parent-nav-tab-btn ${currentScreen === 'updates' ? 'active' : ''}`}
+            onClick={() => setCurrentScreen('updates')}
+          >
+            <span className="nav-tab-icon">📬</span>
+            <span className="nav-tab-text">Weekly & Updates</span>
+          </button>
         </div>
       </div>
 
@@ -215,6 +228,10 @@ export default function ParentDashboard({
               version={version}
               onNavigateBack={handleNavigateBackToScreen1}
             />
+          )}
+
+          {currentScreen === 'updates' && (
+            <ParentUpdatesView childId={activeChild?.id || ''} childName={activeChild?.name || 'your learner'} />
           )}
         </div>
       </div>

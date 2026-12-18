@@ -11,10 +11,9 @@ import ParentalGateModal from './components/ParentalGateModal';
 import MathAdventureGame from './components/MathAdventureGame';
 import RewardsAndGamificationModal from './components/RewardsAndGamificationModal';
 import CourseJourneyMap from './components/CourseJourneyMap';
+import GuidedLearningActivity from './components/GuidedLearningActivity';
 import {
   COURSE_LEVELS,
-  getChildCourseProgress,
-  saveChildCourseProgress,
 } from './services/curriculumCourse';
 import {
   fetchChildren,
@@ -22,16 +21,24 @@ import {
   fetchVersionConfig,
   setVersionConfig,
   resetDemoData,
+  createChild,
+  fetchCourseProgress,
+  saveCourseProgress,
+  updateStars,
 } from './services/api';
 import { sounds } from './services/soundEffects';
+import { supabase, isSupabaseConfigured } from './services/supabase';
+import ParentAccountGate from './components/ParentAccountGate';
+import ChildProfileSetup from './components/ChildProfileSetup';
 
-export default function App() {
+function LearningApp() {
   // Navigation mode: 'kids' (Khan Academy Kids App) | 'parent' (Parent Dashboard)
   const [appMode, setAppMode] = useState('kids');
   const [parentTab, setParentTab] = useState('screen1'); // 'screen1' | 'analytics' | 'tracker' | 'screen2'
 
   // Active game modal: null | 'counting' | 'shapes' | 'story' | 'alphabet' | 'addition' | 'subtraction' | 'multiplication' | 'division'
   const [activeGame, setActiveGame] = useState(null);
+  const [activeCourseLevel, setActiveCourseLevel] = useState(null);
 
   // Modals
   const [isParentGateOpen, setIsParentGateOpen] = useState(false);
@@ -40,22 +47,14 @@ export default function App() {
   const [isCourseMapOpen, setIsCourseMapOpen] = useState(false);
 
   // Step-by-step Course Progress
-  const [courseProgress, setCourseProgress] = useState(() =>
-    getChildCourseProgress('child_001')
-  );
+  const [courseProgress, setCourseProgress] = useState({
+    completedLevelIds: [], currentLevelNum: 1, isGraduated: false, allUnlocked: false,
+  });
 
   // Children state
-  const [availableChildren, setAvailableChildren] = useState([
-    { id: 'child_001', name: 'Sarah', age: 7, avatar: 'sarah-avatar' },
-    { id: 'child_002', name: 'Leo', age: 4, avatar: 'leo-avatar' },
-    { id: 'child_003', name: 'Maya', age: 5, avatar: 'maya-avatar' },
-  ]);
-  const [activeChild, setActiveChild] = useState({
-    id: 'child_001',
-    name: 'Sarah',
-    age: 7,
-    avatar: 'sarah-avatar',
-  });
+  const [availableChildren, setAvailableChildren] = useState([]);
+  const [childrenLoading, setChildrenLoading] = useState(true);
+  const [activeChild, setActiveChild] = useState(null);
 
   // Kids stars & rewards
   const [starCount, setStarCount] = useState(18);
@@ -87,8 +86,19 @@ export default function App() {
           setActiveChild(current);
         }
       })
-      .catch((err) => console.warn('Could not load children from API:', err));
+      .catch((err) => console.warn('Could not load children from database:', err))
+      .finally(() => setChildrenLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!activeChild?.id) return;
+    fetchCourseProgress(activeChild.id)
+      .then((progress) => {
+        setCourseProgress(progress);
+        setStarCount(progress.stars ?? 18);
+      })
+      .catch((err) => console.warn('Could not load saved learning journey:', err));
+  }, [activeChild?.id]);
 
   // Load backend version config
   useEffect(() => {
@@ -153,14 +163,23 @@ export default function App() {
   // Switch learner
   const handleSelectChild = (child) => {
     setActiveChild(child);
-    setCourseProgress(getChildCourseProgress(child.id));
     sounds.playPop(480);
     showToast(`Switched active learner to ${child.name}!`);
   };
 
+  const handleCreateChild = async (profile) => {
+    const child = await createChild(profile);
+    setAvailableChildren((current) => [...current, child]);
+    setActiveChild(child);
+  };
+
   // Game completion callback from kid's activity
   const handleGameComplete = ({ skill, status }) => {
-    setStarCount((prev) => prev + 5);
+    setStarCount((prev) => {
+      const next = prev + 5;
+      if (activeChild?.id) updateStars(activeChild.id, next).catch((err) => console.warn('Could not save reward balance:', err));
+      return next;
+    });
     loadSummary(); // Refresh summary in background
 
     // Find if this corresponds to a course level
@@ -183,11 +202,11 @@ export default function App() {
           isGraduated,
         };
 
-        saveChildCourseProgress(activeChild?.id, updated);
+        if (activeChild?.id) saveCourseProgress(activeChild.id, updated).catch((err) => console.warn('Could not save course progress:', err));
 
         if (isGraduated) {
           sounds.playFanfare();
-          showToast(`🎓 CONGRATULATIONS! You finished all 8 Levels of the Course!`);
+          showToast(`🎓 Congratulations! You explored all ${COURSE_LEVELS.length} activities!`);
         } else if (nextLvl) {
           showToast(
             `⭐ Level ${matchedLvl.levelNum} Passed! Level ${nextLvl.levelNum} (${nextLvl.title}) is now UNLOCKED! 🚀`
@@ -200,6 +219,9 @@ export default function App() {
       showToast(`⭐ Earned 5 Stars! "${skill}" saved to learning profile.`);
     }
   };
+
+  if (childrenLoading) return <main className="parent-account-screen"><p>Loading your family space…</p></main>;
+  if (!availableChildren.length) return <ChildProfileSetup onCreate={handleCreateChild} />;
 
   return (
     <div className="khan-academy-kids-app-root">
@@ -218,8 +240,9 @@ export default function App() {
           availableChildren={availableChildren}
           onSelectChild={handleSelectChild}
           onOpenParentDashboard={() => setIsParentGateOpen(true)}
-          onLaunchGame={(gameType) => {
+          onLaunchGame={(gameType, level) => {
             sounds.playPop(520);
+            setActiveCourseLevel(level || COURSE_LEVELS.find((item) => item.gameType === gameType));
             setActiveGame(gameType);
           }}
           starCount={starCount}
@@ -259,6 +282,7 @@ export default function App() {
             sounds.playPop(440);
             setAppMode('kids');
           }}
+          onSignOut={() => supabase.auth.signOut()}
           onLaunchMathPractice={(modKey = 'addition') => {
             sounds.playPop(480);
             setAppMode('kids');
@@ -287,15 +311,16 @@ export default function App() {
         <CourseJourneyMap
           childName={activeChild?.name || 'Sarah'}
           courseProgress={courseProgress}
-          onLaunchLevel={(gameType) => {
+          onLaunchLevel={(gameType, level) => {
             setIsCourseMapOpen(false);
             sounds.playPop(500);
+            setActiveCourseLevel(level || COURSE_LEVELS.find((item) => item.gameType === gameType));
             setActiveGame(gameType);
           }}
           onToggleUnlockAll={() => {
             setCourseProgress((prev) => {
               const updated = { ...prev, allUnlocked: !prev?.allUnlocked };
-              saveChildCourseProgress(activeChild?.id, updated);
+              if (activeChild?.id) saveCourseProgress(activeChild.id, updated).catch((err) => console.warn('Could not save course settings:', err));
               showToast(
                 updated.allUnlocked
                   ? 'Parent Mode: All Levels Unlocked!'
@@ -312,7 +337,7 @@ export default function App() {
               allUnlocked: false,
             };
             setCourseProgress(reset);
-            saveChildCourseProgress(activeChild?.id, reset);
+            if (activeChild?.id) saveCourseProgress(activeChild.id, reset).catch((err) => console.warn('Could not save course reset:', err));
             showToast('Course reset to Level 1! Starting from the beginning.');
           }}
           onClose={() => setIsCourseMapOpen(false)}
@@ -334,7 +359,11 @@ export default function App() {
           childName={activeChild?.name || 'Sarah'}
           starCount={starCount}
           onSpendStars={(amount) => {
-            setStarCount((prev) => Math.max(0, prev - amount));
+            setStarCount((prev) => {
+              const next = Math.max(0, prev - amount);
+              if (activeChild?.id) updateStars(activeChild.id, next).catch((err) => console.warn('Could not save reward balance:', err));
+              return next;
+            });
           }}
           onClose={() => setIsRewardsModalOpen(false)}
         />
@@ -347,6 +376,15 @@ export default function App() {
           initialModule={activeGame === 'math' ? 'addition' : activeGame}
           childId={activeChild?.id || 'child_001'}
           childName={activeChild?.name || 'Sarah'}
+          onClose={() => setActiveGame(null)}
+          onCompleteActivity={handleGameComplete}
+        />
+      )}
+
+      {activeGame === 'guided' && (
+        <GuidedLearningActivity
+          level={activeCourseLevel}
+          childId={activeChild.id}
           onClose={() => setActiveGame(null)}
           onCompleteActivity={handleGameComplete}
         />
@@ -415,7 +453,7 @@ export default function App() {
               title="Sequential Course Path"
             >
               <span className="nav-icon" aria-hidden="true">🗺️</span>
-              <span className="nav-text">Course L{courseProgress?.currentLevelNum || 1}</span>
+              <span className="nav-text">Activity {courseProgress?.currentLevelNum || 1}</span>
             </button>
 
             <button
@@ -528,4 +566,30 @@ export default function App() {
       </nav>
     </div>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState(undefined);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  if (!isSupabaseConfigured) {
+    return (
+      <main className="parent-account-screen">
+        <section className="parent-account-card">
+          <div className="parent-account-icon" aria-hidden="true">🌱</div>
+          <h1>Database setup needed</h1>
+          <p className="parent-account-copy">Connect the app to your Supabase project using the two Vite settings in Vercel. The setup guide explains each step.</p>
+        </section>
+      </main>
+    );
+  }
+  if (session === undefined) return <main className="parent-account-screen"><p>Loading your family space…</p></main>;
+  if (!session) return <ParentAccountGate />;
+  return <LearningApp />;
 }

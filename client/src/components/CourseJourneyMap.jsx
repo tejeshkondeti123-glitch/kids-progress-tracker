@@ -73,8 +73,8 @@ export default function CourseJourneyMap({
             <div className="progress-labels">
               <span className="course-step-count">
                 {isCourseFinished
-                  ? '🎉 Course Completed! All 8 Levels Mastered!'
-                  : `Level ${currentActiveLevel.levelNum} of ${COURSE_LEVELS.length}: Next is ${currentActiveLevel.title}`}
+                  ? `🎉 Learning Journey Completed! All ${COURSE_LEVELS.length} Activities Explored!`
+                  : `Activity ${currentActiveLevel.levelNum} of ${COURSE_LEVELS.length}: Next is ${currentActiveLevel.title}`}
               </span>
               <span className="course-percent-badge">{percentComplete}% Complete</span>
             </div>
@@ -96,7 +96,7 @@ export default function CourseJourneyMap({
                 🎓 View Graduation Diploma!
               </button>
             ) : (
-              <div className="graduation-goal-pill" title="Finish all 8 levels to graduate!">
+              <div className="graduation-goal-pill" title={`Explore all ${COURSE_LEVELS.length} activities to complete the journey!`}>
                 <span className="goal-icon">🎓</span>
                 <span className="goal-text">Graduation Ahead</span>
               </div>
@@ -228,7 +228,7 @@ export default function CourseJourneyMap({
                     sounds.playSuccess();
                     setShowGraduationDiploma(true);
                   } else {
-                    sounds.speak('Complete all 8 levels to graduate and earn your Grand Diploma!');
+                    sounds.speak(`Explore all ${COURSE_LEVELS.length} activities to celebrate your learning journey!`);
                   }
                 }}
                 role="button"
@@ -264,10 +264,8 @@ export default function CourseJourneyMap({
               <p className="diploma-body">This proudly certifies that</p>
               <h2 className="diploma-student-name">{childName}</h2>
               <p className="diploma-text">
-                has successfully completed all 8 levels of the foundational{' '}
-                <strong>Khan Academy Kids Learning Adventure Course</strong>, demonstrating
-                excellence in Counting, Shapes, Phonics, Addition, Subtraction, Story Comprehension,
-                Multiplication, and Division!
+                has explored all {COURSE_LEVELS.length} activities in a play-based early learning journey,<br />
+                including language, mathematics, science, community, arts, music, digital safety and movement.
               </p>
 
               <div className="diploma-signatures">

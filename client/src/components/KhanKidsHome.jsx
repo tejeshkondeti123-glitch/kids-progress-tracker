@@ -38,9 +38,9 @@ export default function KhanKidsHome({
     return 'available';
   };
 
-  const handleLaunchWithLockCheck = (gameType) => {
-    const status = getLevelStatus(gameType);
-    const lvl = COURSE_LEVELS.find((l) => l.gameType === gameType);
+  const handleLaunchWithLockCheck = (gameType, explicitLevel) => {
+    const lvl = explicitLevel || COURSE_LEVELS.find((l) => l.gameType === gameType && !completedSet.has(l.id)) || COURSE_LEVELS.find((l) => l.gameType === gameType);
+    const status = !lvl ? 'available' : completedSet.has(lvl.id) ? 'completed' : lvl.id === currentLevel.id ? 'current' : allUnlocked ? 'available' : 'locked';
 
     if (status === 'locked' && !allUnlocked) {
       sounds.playGentleTryAgain();
@@ -52,7 +52,7 @@ export default function KhanKidsHome({
     }
 
     sounds.playPop(520);
-    onLaunchGame(gameType);
+    onLaunchGame(gameType, lvl);
   };
 
   const handleMascotTap = (name, quote) => {
@@ -166,8 +166,8 @@ export default function KhanKidsHome({
             </span>
             <span className="path-subtext">
               {isFinished
-                ? 'You finished all 8 foundational levels with high marks!'
-                : `${completedSet.size} of 8 levels finished • Learn step-by-step`}
+                ? `You finished all ${COURSE_LEVELS.length} learning activities!`
+                : `${completedSet.size} of ${COURSE_LEVELS.length} activities finished • Learn through play`}
             </span>
           </div>
         </div>
@@ -217,7 +217,7 @@ export default function KhanKidsHome({
           <button
             type="button"
             className="big-play-btn"
-            onClick={() => handleLaunchWithLockCheck(currentLevel.gameType)}
+            onClick={() => handleLaunchWithLockCheck(currentLevel.gameType, currentLevel)}
             aria-label={`Start Level ${currentLevel.levelNum}: ${currentLevel.title}`}
           >
             <span className="play-triangle" aria-hidden="true">▶</span>
@@ -230,7 +230,7 @@ export default function KhanKidsHome({
 
         {/* LEARNING STATIONS ISLANDS */}
         <div className="learning-islands-grid">
-          {/* Station 1: Math Camp with all 4 operations */}
+          {/* Kindergarten mathematics practice */}
           <div className="island-card math-island">
             <div className="island-header">
               <span className="island-badge">🔢 Math Camp</span>
@@ -238,7 +238,7 @@ export default function KhanKidsHome({
             </div>
             <div className="island-content">
               <div className="island-character-icon">
-                <OlloDingo size={80} onClick={() => handleMascotTap('Ollo', 'Addition, Subtraction, Multiplication and Division are super fun!')} />
+                <OlloDingo size={80} onClick={() => handleMascotTap('Ollo', 'Let us count, find shapes, and explore little groups together!')} />
               </div>
               <div className="island-actions math-grid-actions">
                 <button
@@ -248,7 +248,7 @@ export default function KhanKidsHome({
                   }`}
                   onClick={() => handleLaunchWithLockCheck('addition')}
                 >
-                  <span>🍎 Addition (L4)</span>
+                  <span>🍎 Add small groups</span>
                   <span className="station-btn-arrow">
                     {getLevelStatus('addition') === 'completed'
                       ? '✓'
@@ -353,7 +353,7 @@ export default function KhanKidsHome({
                   }`}
                   onClick={() => handleLaunchWithLockCheck('story')}
                 >
-                  <span>Story Time (L6)</span>
+                  <span>Story Time</span>
                   <span className="station-btn-arrow">
                     {getLevelStatus('story') === 'completed'
                       ? '✓'
@@ -371,7 +371,7 @@ export default function KhanKidsHome({
                   }`}
                   onClick={() => handleLaunchWithLockCheck('alphabet')}
                 >
-                  <span>Letter Sounds (L3)</span>
+                  <span>English Letter Sounds</span>
                   <span className="station-btn-arrow">
                     {getLevelStatus('alphabet') === 'completed'
                       ? '✓'
