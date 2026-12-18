@@ -218,9 +218,9 @@ export async function fetchAnalytics(childId = '') {
   const correct = activities.reduce((sum, item) => sum + item.correctCount, 0);
   const completedIds = (await fetchCourseProgress(childId)).completedLevelIds;
   const activeDays = new Set(activities.map((item) => item.completedAt?.slice(0, 10)).filter(Boolean));
-  const today = new Date().toISOString().slice(0, 10);
+  const streakToday = new Date().toISOString().slice(0, 10);
   let streak = 0;
-  let streakDate = activeDays.has(today) ? today : addDays(today, -1);
+  let streakDate = activeDays.has(streakToday) ? streakToday : addDays(streakToday, -1);
   while (activeDays.has(streakDate)) {
     streak += 1;
     streakDate = addDays(streakDate, -1);
