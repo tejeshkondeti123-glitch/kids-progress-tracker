@@ -32,6 +32,7 @@ import ParentAccountGate from './components/ParentAccountGate';
 import ChildProfileSetup from './components/ChildProfileSetup';
 import SchoolWorkspace from './components/SchoolWorkspace';
 import RoleWelcome from './components/RoleWelcome';
+import BrandMark from './components/BrandMark';
 
 function LearningApp({ onOpenSchool }) {
   // Navigation mode: 'kids' (Khan Academy Kids App) | 'parent' (Parent Dashboard)
@@ -586,7 +587,7 @@ export default function App() {
     return (
       <main className="parent-account-screen">
         <section className="parent-account-card">
-          <div className="parent-account-icon" aria-hidden="true">🌱</div>
+          <BrandMark compact />
           <h1>Database setup needed</h1>
           <p className="parent-account-copy">Connect the app to your Supabase project using the two Vite settings in Vercel. The setup guide explains each step.</p>
         </section>
@@ -604,7 +605,7 @@ function AuthenticatedWorkspace() {
   if (workspace === 'family') return <LearningApp onOpenSchool={() => setWorkspace('school')} />;
   if (workspace === 'school') return <SchoolWorkspace onBack={() => setWorkspace('')} />;
   return <main className="parent-account-screen"><section className="parent-account-card workspace-picker-card">
-    <div className="parent-account-icon" aria-hidden="true">🌱</div>
+    <BrandMark compact />
     <p className="parent-account-eyebrow">YOUR LEARNING SPACE</p><h1>Where would you like to go?</h1>
     <p className="parent-account-copy">Use the family learning app or open the school classroom workspace.</p>
     <div className="workspace-picker-actions"><button onClick={() => setWorkspace('family')}>Family learning</button><button onClick={() => setWorkspace('school')}>School workspace</button></div>

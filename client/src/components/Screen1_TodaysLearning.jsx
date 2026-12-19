@@ -27,7 +27,7 @@ export default function Screen1_TodaysLearning({
         <div className="state-container">
           <div className="state-icon" aria-hidden="true">⏳</div>
           <h2 className="state-title">Loading today&apos;s learning...</h2>
-          <p className="state-desc">Fetching Sarah&apos;s latest Khan Academy Kids activities.</p>
+          <p className="state-desc">Fetching Sarah&apos;s latest Jnana Pragathi activities.</p>
         </div>
       </main>
     );
@@ -119,7 +119,7 @@ export default function Screen1_TodaysLearning({
               <div className="state-icon" aria-hidden="true">📖</div>
               <h3 className="state-title">No learning activities recorded for today.</h3>
               <p className="state-desc">
-                When {child.name} completes activities in Khan Academy Kids, they will automatically appear here.
+                When {child.name} completes activities in Jnana Pragathi, they will automatically appear here.
               </p>
             </div>
           ) : (

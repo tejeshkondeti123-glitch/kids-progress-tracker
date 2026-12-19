@@ -6099,3 +6099,18 @@ body {
   .teacher-nav button { padding: 10px; }
   .teacher-nav button small { font-size: 11px; }
 }
+
+/* Jnana Pragathi identity */
+.jnana-brand { display: inline-flex; align-items: center; gap: 13px; color: #16483f; }
+.jnana-mark { display: block; width: 72px; height: 72px; flex: none; }
+.jnana-wordmark { font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif; font-size: clamp(28px, 4vw, 44px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
+.jnana-brand-compact { gap: 9px; }
+.jnana-brand-compact .jnana-mark { width: 42px; height: 42px; }
+.jnana-brand-compact .jnana-wordmark { font-size: clamp(20px, 2.5vw, 28px); }
+.role-welcome-inner > .jnana-brand { margin-bottom: 15px; }
+.parent-account-card > .jnana-brand { margin-bottom: 12px; }
+.school-topbar .jnana-brand { margin-right: auto; }
+@media (max-width: 520px) {
+  .jnana-mark { width: 55px; height: 55px; }
+  .jnana-brand { gap: 9px; }
+}

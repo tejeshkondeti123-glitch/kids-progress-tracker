@@ -21,7 +21,7 @@ export default function ResearcherBar({
     <header className="researcher-bar" role="region" aria-label="Researcher Academic Controls">
       <div className="researcher-brand">
         <span className="researcher-tag">Academic HCD Prototype</span>
-        <span>Khan Kids Parent Companion</span>
+        <span>Jnana Pragathi Parent Companion</span>
       </div>
 
       <div className="researcher-controls">

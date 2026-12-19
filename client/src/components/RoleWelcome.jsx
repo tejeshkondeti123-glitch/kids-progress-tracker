@@ -1,4 +1,5 @@
 import React from 'react';
+import BrandMark from './BrandMark';
 
 const roles = [
   { name: 'Teacher', icon: '👩‍🏫', text: 'Plan lessons, assign activities and follow learning progress.' },
@@ -9,7 +10,7 @@ const roles = [
 export default function RoleWelcome({ onSelect }) {
   return <main className="role-welcome">
     <section className="role-welcome-inner">
-      <p className="school-eyebrow">SCHOOL LEARNING JOURNEY</p>
+      <BrandMark /><p className="school-eyebrow">SCHOOL LEARNING JOURNEY</p>
       <h1>Welcome to your learning space</h1>
       <p>Choose how you would like to use the app.</p>
       <div className="role-cards">{roles.map((role) => <button key={role.name} type="button" onClick={() => onSelect(role.name)}>
