@@ -97,6 +97,7 @@ function AdminWorkspace({ data, update, setData, setMessage }) {
 }
 
 function TeacherWorkspace({ data, update, setData, setMessage }) {
+  const [section, setSection] = useState('dashboard');
   const teachers = [...new Set(data.classes.map((item) => item.teacher))];
   const [teacher, setTeacher] = useState(teachers[0] || '');
   const teacherClasses = data.classes.filter((item) => item.teacher === teacher);
@@ -164,11 +165,33 @@ function TeacherWorkspace({ data, update, setData, setMessage }) {
   const editQuestion = (index, values) => setQuestions((old) => old.map((q, i) => i === index ? { ...q, ...values } : q));
   const classLessons = data.lessons.filter((item) => item.classId === classId);
   const classAttempts = data.attempts.filter((item) => classLessons.some((lesson) => lesson.id === item.lessonId));
-  return <div className="school-grid">
+  const sections = [
+    ['dashboard', 'Learning dashboard', 'Class and student learning journeys'],
+    ['assign', 'Assign lessons', 'Record teaching and assign check-ups'],
+    ['builder', 'Activity builder', 'Create interactive activities'],
+    ['results', 'Results and release', 'Review and release results'],
+    ['families', 'Parent updates', 'Prepare daily and weekly messages'],
+    ['materials', 'Learning materials', 'Browse lessons and school PDFs'],
+  ];
+  const changeClass = (value) => {
+    setClassId(value); setUnitId(''); setQuestions(emptyQuestions()); setTopic(''); setNotes('');
+    setSource(''); setTarget('all'); setFile(null); setReferenceId(''); setPdfGenerated(false);
+  };
+  return <div className="teacher-workspace">
+    <section className="school-panel teacher-context">
+      <div><h2>Teacher workspace</h2><p>Choose a class to view its learning and teaching tools.</p></div>
+      <label>Teacher preview<select value={teacher} onChange={(event) => { const next = event.target.value; setTeacher(next); changeClass(data.classes.find((item) => item.teacher === next)?.id || ""); }} >{teachers.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label>Class<select value={classId} onChange={(event) => changeClass(event.target.value)}>{teacherClasses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+    </section>
+    <nav className="teacher-nav" aria-label="Teacher tools">
+      {sections.map(([id, title, description]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined} onClick={() => { setSection(id); setMessage(""); }}>
+        <strong>{title}</strong><small>{description}</small>
+      </button>)}
+    </nav>
+    <div className="teacher-section" hidden={section !== 'dashboard'}><LearningInsights key={classId} data={data} classId={classId} /></div>
+    <div className="teacher-section teacher-form-section" hidden={section !== 'assign'}>
     <section className="school-panel"><h2>Record today’s teaching</h2><p>Choose a starter lesson or enter your own topic. Review the check-up before saving it to the class or one student.</p>
       <form onSubmit={save} noValidate>
-        <label>Teacher preview<select value={teacher} onChange={(event) => setTeacher(event.target.value)}>{teachers.map((item) => <option key={item}>{item}</option>)}</select></label>
-        <label>Class<select value={classId} onChange={(event) => { setClassId(event.target.value); setUnitId(''); setQuestions(emptyQuestions()); setTopic(''); setNotes(''); setTarget('all'); }} required>{teacherClasses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Subject<select value={subject} onChange={(event) => { setSubject(event.target.value); selectUnit(''); }}>{SUBJECTS.map((item) => <option key={item}>{item}</option>)}</select></label>
         <label>Starter lesson<select value={unitId} onChange={(event) => selectUnit(event.target.value)}><option value="">Custom lesson</option>{units.map((item) => <option key={item.id} value={item.id}>{item.topic}</option>)}</select></label>
         <label>Topic taught<input required value={topic} onChange={(event) => setTopic(event.target.value)} /></label>
@@ -185,15 +208,18 @@ function TeacherWorkspace({ data, update, setData, setMessage }) {
         <button>Save lesson and assign check-up</button>
       </form>
     </section>
-    <LearningInsights key={classId} data={data} classId={classId} />
-    <ActivityStudio key={classId} classId={classId} grade={classroom?.grade} students={students} update={update} />
-    <TeacherFamilyUpdates key={classId} data={data} classId={classId} update={update} />
+    </div>
+    <div className="teacher-section" hidden={section !== 'builder'}><ActivityStudio key={classId} classId={classId} grade={classroom?.grade} students={students} update={update} /></div>
+    <div className="teacher-section" hidden={section !== 'families'}><TeacherFamilyUpdates key={classId} data={data} classId={classId} update={update} /></div>
+    <div className="teacher-section" hidden={section !== 'materials'}><MaterialsWorkspace data={data} setMessage={setMessage} /></div>
+    <div className="teacher-section" hidden={section !== 'results'}>
     <section className="school-panel"><h2>Daily class view</h2><p>Results appear here after a sample student submits. Release results to the class when ready.</p>
       <ResultList data={data} attempts={classAttempts} />
       {data.notes.filter((note) => students.some((student) => student.id === note.studentId)).map((note) => <article className="school-result-detail" key={note.id}><strong>{data.students.find((student) => student.id === note.studentId)?.alias} · {note.observation}</strong><p>{note.note}</p></article>)}
       <h3>Lessons and release</h3>{classLessons.length ? classLessons.map((lesson) => <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.status}</small></div>{(lesson.status === 'assigned' || lesson.status === 'practice') && <button onClick={() => update((current) => releaseLesson(current, lesson.id), 'Results released. Family updates can now be prepared.')}>Release</button>}</article>) : <p>No lessons recorded for this class yet.</p>}
       <h3>Support suggestions</h3><SupportSuggestions data={data} attempts={classAttempts} />
     </section>
+    </div>
   </div>;
 }
 
