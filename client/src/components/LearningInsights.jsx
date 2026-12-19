@@ -38,7 +38,7 @@ export default function LearningInsights({ data, classId }) {
         <p>{topic.guided} guided practice activities recorded.</p>
         {topic.skills.filter((skill) => skill.missed).map((skill) => <p key={skill.skill}>Revisit {skill.skill} · {skill.missed} missed question(s).</p>)}
         <p>{topic.status === 'More evidence needed' ? 'Collect more independent answers before drawing a conclusion.' : topic.status === 'Needs practice' ? 'Try a worked example, then assign fresh independent questions on this skill.' : 'Continue the class lesson and check understanding with new questions.'}</p>
-        <details><summary>Activity timeline</summary>{topic.attempts.map(({ attempt, lesson }) => <p key={attempt.id}>{new Date(attempt.submittedAt).toLocaleDateString()} · {lesson.kind === 'support' ? 'Guided' : 'Independent'} · {attempt.score}/{attempt.total}</p>)}</details>
+        <details><summary>Activity timeline</summary>{topic.attempts.map(({ attempt, lesson }) => <p key={attempt.id}>{new Date(attempt.submittedAt).toLocaleDateString()} · {lesson.kind === 'support' || lesson.kind === 'library' ? 'Practice' : 'Independent'} · {attempt.score}/{attempt.total}</p>)}</details>
       </article>)}
       {data.notes.filter((note) => note.studentId === studentId).map((note) => <article className="school-result-detail" key={note.id}><strong>Home observation</strong><p>{note.note}</p></article>)}
       <p className="school-hint">These are suggestions based on recorded answers. Review the questions and classroom observations before making a teaching decision.</p>

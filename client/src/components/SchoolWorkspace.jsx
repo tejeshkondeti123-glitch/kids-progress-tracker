@@ -4,6 +4,7 @@ import ActivityStudio from './ActivityStudio';
 import InteractiveQuestion from './InteractiveQuestion';
 import LessonExplore from './LessonExplore';
 import LearningInsights from './LearningInsights';
+import StudentActivityLibrary from './StudentActivityLibrary';
 import { STARTER_LESSONS, starterQuestions } from '../services/starterLessonContent';
 import {
   addClass, addMaterial, assignLesson, buildStarterQuestions, getPdfFile, joinClass, loadWorkspace,
@@ -190,7 +191,7 @@ function TeacherWorkspace({ data, update, setData, setMessage }) {
     <section className="school-panel"><h2>Daily class view</h2><p>Results appear here after a sample student submits. Release results to the class when ready.</p>
       <ResultList data={data} attempts={classAttempts} />
       {data.notes.filter((note) => students.some((student) => student.id === note.studentId)).map((note) => <article className="school-result-detail" key={note.id}><strong>{data.students.find((student) => student.id === note.studentId)?.alias} · {note.observation}</strong><p>{note.note}</p></article>)}
-      <h3>Lessons and release</h3>{classLessons.length ? classLessons.map((lesson) => <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.status}</small></div>{lesson.status === 'assigned' && <button onClick={() => update((current) => releaseLesson(current, lesson.id), 'Results released. Family updates can now be prepared.')}>Release</button>}</article>) : <p>No lessons recorded for this class yet.</p>}
+      <h3>Lessons and release</h3>{classLessons.length ? classLessons.map((lesson) => <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.status}</small></div>{(lesson.status === 'assigned' || lesson.status === 'practice') && <button onClick={() => update((current) => releaseLesson(current, lesson.id), 'Results released. Family updates can now be prepared.')}>Release</button>}</article>) : <p>No lessons recorded for this class yet.</p>}
       <h3>Support suggestions</h3><SupportSuggestions data={data} attempts={classAttempts} />
     </section>
   </div>;
@@ -261,12 +262,17 @@ function StudentWorkspace({ data, update }) {
     const next = update((old) => joinClass(old, joinCode, alias), 'Sample student joined the class.');
     if (next) { setStudentId(next.student.id); setJoinCode(''); setAlias(''); }
   };
-  return <div className="school-grid"><section className="school-panel"><h2>Student preview</h2>
+  const classroom = data.classes.filter((item) => student?.classIds.includes(item.id)).at(-1);
+  return <div className="student-workspace">
+    <section className="school-panel"><h2>Student learning</h2>
+      <label>Sample student<select disabled={Boolean(active)} value={studentId} onChange={(event) => { setStudentId(event.target.value); setMessage(''); }}>{data.students.map((item) => <option key={item.id} value={item.id}>{item.alias}</option>)}</select></label>
+    </section>
+    <StudentActivityLibrary key={studentId + ':' + (classroom?.id || '')} data={data} studentId={studentId} classId={classroom?.id} update={update} disabled={Boolean(active)} />
+    <div className="school-grid"><section className="school-panel"><h2>Teacher-assigned activities</h2>
     <details><summary>Join a class with a code</summary><form onSubmit={join}>
       <label>Fictional student name<input required value={alias} onChange={(event) => setAlias(event.target.value)} /></label>
       <label>Class code<input required value={joinCode} onChange={(event) => setJoinCode(event.target.value)} /></label><button>Join class</button>
     </form></details>
-    <label>Sample student<select disabled={Boolean(active)} value={studentId} onChange={(event) => { setStudentId(event.target.value); setMessage(''); }}>{data.students.map((item) => <option key={item.id} value={item.id}>{item.alias}</option>)}</select></label>
     <p className="school-message">{message}</p>
     {!lessons.length && <p>No check-ups assigned yet.</p>}
     {lessons.map((lesson) => {
@@ -279,7 +285,7 @@ function StudentWorkspace({ data, update }) {
     {current.questions.map((question, index) => <fieldset className="school-question-editor" key={index}><legend>{index + 1}. {question.prompt}</legend>
       <InteractiveQuestion question={question} index={index} value={answers[index]} onChange={(value) => setAnswers((old) => ({ ...old, [index]: value }))} />
     </fieldset>)}<button onClick={finish}>Submit answers</button>
-  </section>}</div>;
+  </section>}</div></div>;
 }
 
 function MaterialsWorkspace({ data, setMessage }) {
