@@ -1,12 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import TeacherFamilyUpdates from './TeacherFamilyUpdates';
+import ActivityStudio from './ActivityStudio';
+import InteractiveQuestion from './InteractiveQuestion';
+import LessonExplore from './LessonExplore';
+import LearningInsights from './LearningInsights';
 import { STARTER_LESSONS, starterQuestions } from '../services/starterLessonContent';
 import {
-  addClass, addMaterial, addNote, assignLesson, buildStarterQuestions, getPdfFile, joinClass, loadWorkspace,
+  addClass, addMaterial, assignLesson, buildStarterQuestions, getPdfFile, joinClass, loadWorkspace,
   openPdf, promoteStudent, releaseLesson, saveWorkspace, startAttempt, storePdf, submitAttempt,
 } from '../services/schoolWorkspaceStore';
 
 const SUBJECTS = ['English', 'Hindi', 'Mathematics', 'EVS', 'Science', 'Social Science', 'Computer Literacy', 'Arts', 'Music', 'Physical Education'];
-const ROLES = ['Administrator', 'Teacher', 'Student', 'Parent', 'Materials'];
+const ROLES = ['Administrator', 'Teacher', 'Student', 'Materials'];
 const dateKey = () => new Date().toISOString().slice(0, 10);
 const displayDate = (value) => new Date(value).toLocaleDateString();
 const percent = (attempt) => attempt.total ? Math.round(100 * attempt.score / attempt.total) : 0;
@@ -16,9 +21,9 @@ const emptyQuestions = () => [
   { type: 'fill_blank', prompt: '', choices: [], answer: '' },
 ];
 
-export default function SchoolWorkspace({ onBack }) {
+export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teacher' }) {
   const [data, setData] = useState(loadWorkspace);
-  const [role, setRole] = useState('Teacher');
+  const [role, setRole] = useState(initialRole);
   const [message, setMessage] = useState('');
   useEffect(() => {
     try { saveWorkspace(data); } catch { setMessage('This browser could not save the workspace. Check available device storage.'); }
@@ -32,14 +37,15 @@ export default function SchoolWorkspace({ onBack }) {
     } catch (error) { setMessage(error.message || 'Could not save the change.'); return null; }
   };
   return <main className="school-workspace">
-    <header className="school-topbar"><button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>School workspace</h1></div></header>
+    <header className="school-topbar">{onSignOut && <button className="school-back-button" onClick={onSignOut}>Sign out</button>}<button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>School workspace</h1></div></header>
     <div className="school-local-notice"><strong>Practice workspace</strong><span>Changes and sample records are saved on this device only. Use fictional student names here.</span></div>
-    <nav className="school-tabs" aria-label="Workspace previews">{ROLES.map((item) => <button key={item} className={role === item ? 'active' : ''} onClick={() => { setRole(item); setMessage(''); }}>{item}</button>)}</nav>
+    <nav className="school-tabs" aria-label="Workspace sections">
+      {initialRole === 'Administrator' ? ['Administrator', 'Materials'].map((item) => <button key={item} className={role === item ? 'active' : ''} onClick={() => { setRole(item); setMessage(''); }}>{item}</button>) : <strong>{role} workspace</strong>}
+    </nav>
     {message && <p className="school-message" role="status">{message}</p>}
     {role === 'Administrator' && <AdminWorkspace data={data} update={update} setData={setData} setMessage={setMessage} />}
     {role === 'Teacher' && <TeacherWorkspace data={data} update={update} setData={setData} setMessage={setMessage} />}
     {role === 'Student' && <StudentWorkspace data={data} update={update} />}
-    {role === 'Parent' && <ParentWorkspace data={data} update={update} />}
     {role === 'Materials' && <MaterialsWorkspace data={data} setMessage={setMessage} />}
     <footer className="school-footer">Original starter lessons are planning aids. Confirm alignment with your school’s current CBSE plan and use PDFs you have permission to use.</footer>
   </main>;
@@ -178,10 +184,13 @@ function TeacherWorkspace({ data, update, setData, setMessage }) {
         <button>Save lesson and assign check-up</button>
       </form>
     </section>
+    <LearningInsights key={classId} data={data} classId={classId} />
+    <ActivityStudio key={classId} classId={classId} grade={classroom?.grade} students={students} update={update} />
+    <TeacherFamilyUpdates key={classId} data={data} classId={classId} update={update} />
     <section className="school-panel"><h2>Daily class view</h2><p>Results appear here after a sample student submits. Release results to the class when ready.</p>
       <ResultList data={data} attempts={classAttempts} />
       {data.notes.filter((note) => students.some((student) => student.id === note.studentId)).map((note) => <article className="school-result-detail" key={note.id}><strong>{data.students.find((student) => student.id === note.studentId)?.alias} · {note.observation}</strong><p>{note.note}</p></article>)}
-      <h3>Lessons and release</h3>{classLessons.length ? classLessons.map((lesson) => <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.status}</small></div>{lesson.status === 'assigned' && <button onClick={() => update((current) => releaseLesson(current, lesson.id), 'Results released to students and parents.')}>Release</button>}</article>) : <p>No lessons recorded for this class yet.</p>}
+      <h3>Lessons and release</h3>{classLessons.length ? classLessons.map((lesson) => <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.status}</small></div>{lesson.status === 'assigned' && <button onClick={() => update((current) => releaseLesson(current, lesson.id), 'Results released. Family updates can now be prepared.')}>Release</button>}</article>) : <p>No lessons recorded for this class yet.</p>}
       <h3>Support suggestions</h3><SupportSuggestions data={data} attempts={classAttempts} />
     </section>
   </div>;
@@ -258,65 +267,19 @@ function StudentWorkspace({ data, update }) {
       <label>Class code<input required value={joinCode} onChange={(event) => setJoinCode(event.target.value)} /></label><button>Join class</button>
     </form></details>
     <label>Sample student<select disabled={Boolean(active)} value={studentId} onChange={(event) => { setStudentId(event.target.value); setMessage(''); }}>{data.students.map((item) => <option key={item.id} value={item.id}>{item.alias}</option>)}</select></label>
-    {student && <p>Parent link code: <code>{student.parentCode}</code></p>}
     <p className="school-message">{message}</p>
     {!lessons.length && <p>No check-ups assigned yet.</p>}
     {lessons.map((lesson) => {
       const attempt = data.attempts.find((item) => item.lessonId === lesson.id && item.studentId === studentId);
-      return <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.minutes} minutes{lesson.kind === 'support' ? ' · Guided practice' : ''}</small><details><summary>Read lesson notes</summary><p>{lesson.notes || 'Your teacher has not added notes yet.'}</p>{lesson.source && <small>Source: {lesson.source}</small>}{(lesson.pdfId || lesson.referenceId) && <button type="button" onClick={() => { const ref = data.materials.find((item) => item.id === lesson.referenceId); openPdf(lesson.pdfId || ref?.pdfId).catch((error) => setMessage(error.message)); }}>Open PDF</button>}</details>{attempt && lesson.status === 'released' && <><small>Result: {percent(attempt)}% · {attempt.correct.filter(Boolean).length}/{attempt.total} correct</small><details><summary>Review feedback</summary>{lesson.questions.map((q, index) => <p key={index}>{q.prompt} — {attempt.correct[index] ? 'Correct' : 'Revisit this answer'}. Correct answer: {q.type === 'multiple_choice' ? q.choices[q.answer] : String(q.answer)}. {q.explanation}</p>)}</details></>}{attempt && lesson.status !== 'released' && <small>Submitted · awaiting teacher release</small>}</div>
+      return <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.minutes} minutes{lesson.kind === 'support' ? ' · Guided practice' : ''}</small><details><summary>Read lesson notes</summary><LessonExplore lesson={lesson} />{lesson.source && <small>Source: {lesson.source}</small>}{(lesson.pdfId || lesson.referenceId) && <button type="button" onClick={() => { const ref = data.materials.find((item) => item.id === lesson.referenceId); openPdf(lesson.pdfId || ref?.pdfId).catch((error) => setMessage(error.message)); }}>Open PDF</button>}</details>{attempt && lesson.status === 'released' && <><small>Result: {percent(attempt)}% · {attempt.correct.filter(Boolean).length}/{attempt.total} correct</small><details><summary>Review feedback</summary>{lesson.questions.map((q, index) => <p key={index}>{q.prompt} — {attempt.correct[index] ? 'Correct' : 'Revisit this answer'}. Correct answer: {q.type === 'multiple_choice' ? q.choices[q.answer] : q.type === 'matching' || q.type === 'sequence' ? q.answer.map((n) => q.choices[n]).join(' ? ') : String(q.answer)}. {q.explanation}</p>)}</details></>}{attempt && lesson.status !== 'released' && <small>Submitted · awaiting teacher release</small>}</div>
         {!attempt && lesson.status === 'assigned' && <button disabled={Boolean(active)} onClick={() => begin(lesson.id)}>Start</button>}</article>;
     })}
   </section>
   {current && <section className="school-panel"><h2>{current.topic}</h2>{current.kind === 'support' && <div className="school-suggestion"><strong>Guided example</strong><p>{current.notes}</p></div>}<p><strong>Time left: {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</strong></p>
     {current.questions.map((question, index) => <fieldset className="school-question-editor" key={index}><legend>{index + 1}. {question.prompt}</legend>
-      {question.type === 'multiple_choice' && question.choices.map((choice, i) => <label className="school-option" key={i}><input type="radio" name={`answer-${index}`} checked={answers[index] === i} onChange={() => setAnswers((old) => ({ ...old, [index]: i }))} />{choice}</label>)}
-      {question.type === 'true_false' && [true, false].map((choice) => <label className="school-option" key={String(choice)}><input type="radio" name={`answer-${index}`} checked={answers[index] === choice} onChange={() => setAnswers((old) => ({ ...old, [index]: choice }))} />{choice ? 'True' : 'False'}</label>)}
-      {question.type === 'fill_blank' && <label>Your answer<input value={answers[index] || ''} onChange={(event) => setAnswers((old) => ({ ...old, [index]: event.target.value }))} /></label>}
+      <InteractiveQuestion question={question} index={index} value={answers[index]} onChange={(value) => setAnswers((old) => ({ ...old, [index]: value }))} />
     </fieldset>)}<button onClick={finish}>Submit answers</button>
   </section>}</div>;
-}
-
-function ParentWorkspace({ data, update }) {
-  const [code, setCode] = useState('');
-  const [studentId, setStudentId] = useState('');
-  const [error, setError] = useState('');
-  const [note, setNote] = useState('');
-  const [observation, setObservation] = useState('Needed help');
-  const [noteTopic, setNoteTopic] = useState('');
-  const student = data.students.find((item) => item.id === studentId);
-  const attempts = useMemo(() => data.attempts.filter((item) => item.studentId === studentId && data.lessons.find((lesson) => lesson.id === item.lessonId)?.status === 'released').sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)), [data, studentId]);
-  const link = (event) => { event.preventDefault(); const found = data.students.find((item) => item.parentCode === code.trim().toUpperCase()); if (!found) { setError('No matching code on this device.'); return; } setStudentId(found.id); setError(''); };
-  const today = attempts.filter((item) => item.submittedAt.slice(0, 10) === dateKey());
-  const totalMinutes = Math.round(today.reduce((sum, item) => sum + item.durationSeconds, 0) / 60);
-  const prior = new Map();
-  const rows = attempts.map((attempt) => {
-    const lesson = data.lessons.find((item) => item.id === attempt.lessonId);
-    const key = `${lesson.subject}:${lesson.topic}`;
-    const previous = prior.get(key);
-    if (lesson.kind !== 'support') prior.set(key, percent(attempt));
-    return { ...attempt, lesson, change: previous === undefined ? null : percent(attempt) - previous };
-  });
-  return <div className="school-grid"><section className="school-panel"><h2>Link a child</h2><form onSubmit={link}><label>Parent link code<input required value={code} onChange={(event) => setCode(event.target.value)} /></label><button>View child</button></form>{error && <p role="alert">{error}</p>}
-    {student && <><h3>Share a home note</h3><form onSubmit={(event) => { event.preventDefault(); update((old) => addNote(old, student.id, note, observation, noteTopic), 'Note saved for the teacher preview.'); setNote(''); }}>
-      <label>Observation<select value={observation} onChange={(event) => setObservation(event.target.value)}><option>Needed help</option><option>Worked independently</option><option>Enjoyed the activity</option></select></label>
-      <label>Topic<input value={noteTopic} onChange={(event) => setNoteTopic(event.target.value)} placeholder="e.g. Adding small groups" /></label>
-      <label>Note<textarea required value={note} onChange={(event) => setNote(event.target.value)} /></label><button>Save note</button></form></>}
-  </section>
-  {student && <section className="school-panel"><h2>{student.alias}’s learning journey</h2><p><strong>{totalMinutes} minutes</strong> in released activities today · {today.length} activities</p>
-    <h3>Today in order</h3>{today.length ? rows.filter((item) => item.submittedAt.slice(0, 10) === dateKey()).map((item) => <ParentResult key={item.id} item={item} data={data} />) : <p>No released activities today.</p>}
-    <h3>Learning history and areas to revisit</h3>{rows.length ? [...rows].reverse().map((item) => <ParentResult key={item.id} item={item} data={data} />) : <p>Your teacher’s released results will appear here.</p>}
-    <h3>Home observations</h3>{data.notes.filter((item) => item.studentId === student.id).map((item) => <article className="school-result-detail" key={item.id}><strong>{item.observation}</strong><p>{item.note}</p><small>{displayDate(item.createdAt)}</small></article>)}
-  </section>}</div>;
-}
-
-function ParentResult({ item, data }) {
-  const classmates = data.attempts.filter((attempt) => attempt.lessonId === item.lessonId);
-  const average = classmates.length >= 3 ? Math.round(classmates.reduce((sum, attempt) => sum + percent(attempt), 0) / classmates.length) : null;
-  return <article className="school-result-detail"><strong>{item.lesson.topic} · {percent(item)}%</strong><small>{item.lesson.subject} · {displayDate(item.submittedAt)} · {Math.round(item.durationSeconds / 60)} min</small>
-    <p>{item.lesson.kind === 'support' ? 'Guided practice using earlier questions.' : item.change === null ? 'First result for this topic.' : item.change > 0 ? `Improved by ${item.change} points.` : item.change < 0 ? `Lower by ${Math.abs(item.change)} points.` : 'Same score as the previous result.'}</p>
-    <p>Class average: {average === null ? 'not shown yet' : `${average}%`}</p>
-    {percent(item) < 70 && <p className="school-hint">Suggested next step: revisit the worked example and practise this topic with guidance.</p>}
-  </article>;
 }
 
 function MaterialsWorkspace({ data, setMessage }) {
@@ -328,7 +291,7 @@ function MaterialsWorkspace({ data, setMessage }) {
     <div className="school-filters"><label>Class<select value={grade} onChange={(event) => setGrade(Number(event.target.value))}>{[1,2,3,4,5,6].map((n) => <option key={n}>{n}</option>)}</select></label>
       <label>Subject<select value={subject} onChange={(event) => setSubject(event.target.value)}>{SUBJECTS.map((item) => <option key={item}>{item}</option>)}</select></label></div>
     {units.length ? units.map((unit) => <article className="school-result-detail" key={unit.id}><h3>{unit.topic}</h3><p>{unit.explanation}</p><p><strong>Worked example:</strong> {unit.example}</p>
-      <details><summary>Check-up questions and answers</summary>{starterQuestions(unit).map((q, index) => <p key={index}>{index + 1}. {q.prompt} <strong>Answer: {q.type === 'multiple_choice' ? q.choices[q.answer] : String(q.answer)}</strong></p>)}</details></article>) : <p>No starter lesson for this combination. Choose a different subject or add a custom lesson.</p>}
+      <details><summary>Check-up questions and answers</summary>{starterQuestions(unit).map((q, index) => <p key={index}>{index + 1}. {q.prompt} <strong>Answer: {q.type === 'multiple_choice' ? q.choices[q.answer] : q.type === 'matching' || q.type === 'sequence' ? q.answer.map((n) => q.choices[n]).join(' ? ') : String(q.answer)}</strong></p>)}</details></article>) : <p>No starter lesson for this combination. Choose a different subject or add a custom lesson.</p>}
     <h3>School PDFs</h3>{files.length ? files.map((file) => <button className="school-file-button" key={file.id} onClick={() => openPdf(file.pdfId).catch((error) => setMessage(error.message))}>{file.title}</button>) : <p>No PDFs saved for this selection.</p>}
   </section>;
 }
