@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { addTeacher, assignClassTeacher, saveAcademicPlan, teacherNames, topicEnabled, addClass } from './src/services/schoolWorkspaceStore.js';
+import { academicTopics } from './src/services/academicLibrary.js';
+
+let data = { classes: [], students: [], teachers: [], academicPlans: [] };
+let result = addTeacher(data, 'Teacher Mira', 'Mathematics');
+data = result.data;
+assert.ok(teacherNames(data).includes('Teacher Mira'));
+assert.throws(() => addTeacher(data, 'teacher mira', 'English'));
+result = addClass(data, { name: 'Class 2 A', grade: 2, teacher: 'Teacher Mira', academicYear: '2026-27' });
+data = result.data;
+const classId = result.classroom.id;
+result = addTeacher(data, 'Teacher Arun', 'English');
+data = assignClassTeacher(result.data, classId, 'Teacher Arun');
+assert.equal(data.classes[0].teacher, 'Teacher Arun');
+const topics = academicTopics(2, 'Mathematics');
+assert.ok(topics.length > 1);
+assert.equal(topicEnabled(data, 2, 'Mathematics', topics[0]), true);
+data = saveAcademicPlan(data, 2, 'Mathematics', [topics[0]]);
+assert.equal(topicEnabled(data, 2, 'Mathematics', topics[0]), true);
+assert.equal(topicEnabled(data, 2, 'Mathematics', topics[1]), false);
+assert.equal(topicEnabled(data, 3, 'Mathematics', topics[1]), true);
+console.log('Administrator roster, class assignment and academic plan tests passed.');

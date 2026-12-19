@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import InteractiveQuestion from './InteractiveQuestion';
 import { answerMatches, libraryForGrade, recordLibraryPractice } from '../services/activityLibrary';
+import { topicEnabled } from '../services/schoolWorkspaceStore';
 
 export default function StudentActivityLibrary({ data, studentId, classId, update, disabled }) {
   const classroom = data.classes.find((item) => item.id === classId);
-  const activities = useMemo(() => classroom ? libraryForGrade(classroom.grade) : [], [classroom?.grade]);
+  const activities = useMemo(() => classroom ? libraryForGrade(classroom.grade).filter((item) => topicEnabled(data, item.grade, item.subject, item.title)) : [], [classroom?.grade, data.academicPlans]);
   const subjects = [...new Set(activities.map((item) => item.subject))];
   const [subject, setSubject] = useState('All subjects');
   const [active, setActive] = useState(null);
@@ -25,6 +26,7 @@ export default function StudentActivityLibrary({ data, studentId, classId, updat
     <p>Explore Class {classroom.grade} activities, even when your teacher has not assigned a lesson.</p>
     {active ? <ActivityPlayer key={active.id} activity={active} onFinish={finish} onExit={() => setActive(null)} /> : <>
       {notice && <p role="status" className="school-message">{notice}</p>}
+      {!activities.length && <p>No built-in activities are enabled for this class yet.</p>}
       <label>Subject<select value={subject} onChange={(event) => setSubject(event.target.value)}>
         <option>All subjects</option>{subjects.map((item) => <option key={item}>{item}</option>)}
       </select></label>

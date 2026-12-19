@@ -166,3 +166,30 @@ export function saveFamilyContact(data, studentId, contact) {
   const contacts = data.familyContacts || [];
   return { ...data, familyContacts: [...contacts.filter((item) => item.studentId !== studentId), { studentId, ...contact }] };
 }
+
+export function teacherNames(data) {
+  return [...new Set([...data.classes.map((item) => item.teacher), ...(data.teachers || []).map((item) => item.name)].filter(Boolean))];
+}
+
+export function addTeacher(data, name, subject) {
+  const label = name.trim();
+  if (!label) throw new Error('Enter a teacher name.');
+  if (teacherNames(data).some((item) => item.toLocaleLowerCase() === label.toLocaleLowerCase())) throw new Error('This teacher is already listed.');
+  const teacher = { id: id(), name: label, subject: subject.trim() };
+  return { data: { ...data, teachers: [...(data.teachers || []), teacher] }, teacher };
+}
+
+export function assignClassTeacher(data, classId, teacher) {
+  if (!data.classes.some((item) => item.id === classId) || !teacherNames(data).includes(teacher)) throw new Error('Choose a class and teacher.');
+  return { ...data, classes: data.classes.map((item) => item.id === classId ? { ...item, teacher } : item) };
+}
+
+export function topicEnabled(data, grade, subject, topic) {
+  const plan = (data.academicPlans || []).find((item) => item.grade === Number(grade) && item.subject === subject);
+  return !plan || plan.topics.includes(topic);
+}
+
+export function saveAcademicPlan(data, grade, subject, topics) {
+  const plan = { grade: Number(grade), subject, topics: [...new Set(topics)], updatedAt: new Date().toISOString() };
+  return { ...data, academicPlans: [...(data.academicPlans || []).filter((item) => item.grade !== plan.grade || item.subject !== subject), plan] };
+}

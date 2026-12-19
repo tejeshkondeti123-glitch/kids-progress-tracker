@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import TeacherFamilyUpdates from './TeacherFamilyUpdates';
+import AdministratorWorkspace from './AdministratorWorkspace';
+import { academicTopics } from '../services/academicLibrary';
 import ActivityStudio from './ActivityStudio';
 import InteractiveQuestion from './InteractiveQuestion';
 import LessonExplore from './LessonExplore';
@@ -7,8 +9,8 @@ import LearningInsights from './LearningInsights';
 import StudentActivityLibrary from './StudentActivityLibrary';
 import { STARTER_LESSONS, starterQuestions } from '../services/starterLessonContent';
 import {
-  addClass, addMaterial, assignLesson, buildStarterQuestions, enrollStudent, getPdfFile, joinClass, loadWorkspace,
-  openPdf, promoteStudent, releaseLesson, saveWorkspace, startAttempt, STORAGE_KEY, storePdf, studentClassLessons, submitAttempt,
+  assignLesson, buildStarterQuestions, getPdfFile, joinClass, loadWorkspace,
+  openPdf, releaseLesson, saveWorkspace, startAttempt, STORAGE_KEY, storePdf, studentClassLessons, submitAttempt, teacherNames, topicEnabled,
 } from '../services/schoolWorkspaceStore';
 
 const SUBJECTS = ['English', 'Hindi', 'Mathematics', 'EVS', 'Science', 'Social Science', 'Computer Literacy', 'Arts', 'Music', 'Physical Education'];
@@ -47,10 +49,10 @@ export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teac
     <header className="school-topbar">{onSignOut && <button className="school-back-button" onClick={onSignOut}>Sign out</button>}<button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>School workspace</h1></div></header>
     <div className="school-local-notice"><strong>Practice workspace</strong><span>Changes sync between tabs in this browser only. Use fictional student names here.</span></div>
     <nav className="school-tabs" aria-label="Workspace sections">
-      {initialRole === 'Administrator' ? ['Administrator', 'Materials'].map((item) => <button key={item} className={role === item ? 'active' : ''} onClick={() => { setRole(item); setMessage(''); }}>{item}</button>) : <strong>{role} workspace</strong>}
+      <strong>{role} workspace</strong>
     </nav>
     {message && <p className="school-message" role="status">{message}</p>}
-    {role === 'Administrator' && <AdminWorkspace data={data} update={update} setMessage={setMessage} />}
+    {role === 'Administrator' && <AdministratorWorkspace data={data} update={update} setMessage={setMessage} renderTeacher={(classId) => <TeacherWorkspace key={classId} initialClassId={classId} data={data} update={update} setMessage={setMessage} />} />}
     {role === 'Teacher' && <TeacherWorkspace data={data} update={update} setMessage={setMessage} />}
     {role === 'Student' && <StudentWorkspace data={data} update={update} />}
     {role === 'Materials' && <MaterialsWorkspace data={data} setMessage={setMessage} />}
@@ -58,68 +60,12 @@ export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teac
   </main>;
 }
 
-function AdminWorkspace({ data, update, setMessage }) {
-  const [newStudentName, setNewStudentName] = useState('');
-  const [enrollClass, setEnrollClass] = useState('');
-  const [studentId, setStudentId] = useState('');
-  const [classId, setClassId] = useState('');
-  const [grade, setGrade] = useState(1);
-  const [subject, setSubject] = useState('Mathematics');
-  const [file, setFile] = useState(null);
-  const [title, setTitle] = useState('');
-  const addRoom = (event) => {
-    event.preventDefault(); const form = new FormData(event.currentTarget);
-    update((current) => addClass(current, { name: form.get('name'), grade: form.get('grade'), teacher: form.get('teacher'), academicYear: form.get('year') }), 'Class created. Its code is shown below.');
-    event.currentTarget.reset();
-  };
-  const upload = async (event) => {
-    event.preventDefault();
-    try {
-      if (!file) throw new Error('Choose a PDF first.');
-      const pdfId = await storePdf(file);
-      const next = update((current) => addMaterial(current, { title: title.trim(), grade, subject, pdfId, fileName: file.name, owner: 'School' }), 'School PDF saved in this browser.');
-      if (next) { setFile(null); setTitle(''); }
-    } catch (error) { setMessage(error.message); }
-  };
-  return <div className="school-grid">
-    <section className="school-panel"><h2>Classes and teachers</h2><form onSubmit={addRoom}>
-      <label>Class name<input name="name" required placeholder="Class 2 A" /></label>
-      <label>Grade<select name="grade">{[1,2,3,4,5,6].map((n) => <option key={n}>{n}</option>)}</select></label>
-      <label>Teacher label<input name="teacher" required placeholder="Teacher B" /></label>
-      <label>Academic year<input name="year" required placeholder="2026-27" /></label><button>Create class</button>
-    </form><div className="school-list">{data.classes.map((item) => <article className="school-row" key={item.id}><div><strong>{item.name}</strong><small>{item.teacher} · {item.year}</small></div><code>{item.code}</code></article>)}</div></section>
-    <section className="school-panel"><h2>Enroll a sample student</h2><p>Add a student to a class so its assignments appear in the Student workspace.</p>
-      <form onSubmit={(event) => {
-        event.preventDefault();
-        const next = update((current) => enrollStudent(current, enrollClass, newStudentName), 'Sample student enrolled.');
-        if (next) setNewStudentName('');
-      }}>
-        <label>Sample student name<input required value={newStudentName} onChange={(event) => setNewStudentName(event.target.value)} /></label>
-        <label>Class<select required value={enrollClass} onChange={(event) => setEnrollClass(event.target.value)}><option value="">Choose class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <button>Enroll student</button>
-      </form>
-    </section>
-    <section className="school-panel"><h2>Move a student to a new class</h2><p>Earlier records stay with the sample student.</p><form onSubmit={(event) => { event.preventDefault(); update((current) => promoteStudent(current, studentId, classId), 'Class history updated.'); }}>
-      <label>Sample student<select required value={studentId} onChange={(event) => setStudentId(event.target.value)}><option value="">Choose student</option>{data.students.map((item) => <option key={item.id} value={item.id}>{item.alias}</option>)}</select></label>
-      <label>New class<select required value={classId} onChange={(event) => setClassId(event.target.value)}><option value="">Choose class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.year}</option>)}</select></label><button>Save new class</button>
-    </form></section>
-    <section className="school-panel"><h2>Shared school PDFs</h2><p>Add school-approved material for teachers to reference.</p><form onSubmit={upload}>
-      <label>Title<input required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-      <label>Class<select value={grade} onChange={(event) => setGrade(Number(event.target.value))}>{[1,2,3,4,5,6].map((n) => <option key={n}>{n}</option>)}</select></label>
-      <label>Subject<select value={subject} onChange={(event) => setSubject(event.target.value)}>{SUBJECTS.map((item) => <option key={item}>{item}</option>)}</select></label>
-      <label>PDF<input type="file" accept="application/pdf,.pdf" required onChange={(event) => setFile(event.target.files?.[0] || null)} /></label><button>Save PDF</button>
-    </form></section>
-    <section className="school-panel"><h2>School overview</h2><p>{data.classes.length} classes · {data.students.length} sample students · {data.attempts.length} submitted activities</p><ResultList data={data} attempts={data.attempts} /></section>
-    <section className="school-panel"><h2>Teacher lesson plans</h2>{data.lessons.filter((lesson) => lesson.kind !== 'support').length ? data.lessons.filter((lesson) => lesson.kind !== 'support').map((lesson) => <article className="school-result-detail" key={lesson.id}><strong>{lesson.topic}</strong><small>{data.classes.find((item) => item.id === lesson.classId)?.teacher} · {lesson.subject} · {lesson.taughtOn}</small><p>{lesson.notes}</p></article>) : <p>No lesson plans saved yet.</p>}</section>
-  </div>;
-}
-
-function TeacherWorkspace({ data, update, setMessage }) {
+function TeacherWorkspace({ data, update, setMessage, initialClassId }) {
   const [section, setSection] = useState('dashboard');
-  const teachers = [...new Set(data.classes.map((item) => item.teacher))];
-  const [teacher, setTeacher] = useState(teachers[0] || '');
+  const teachers = teacherNames(data);
+  const [teacher, setTeacher] = useState(data.classes.find((item) => item.id === initialClassId)?.teacher || teachers[0] || '');
   const teacherClasses = data.classes.filter((item) => item.teacher === teacher);
-  const [classId, setClassId] = useState(data.classes[0]?.id || '');
+  const [classId, setClassId] = useState(initialClassId || data.classes[0]?.id || '');
   const classroom = data.classes.find((item) => item.id === classId);
   const [subject, setSubject] = useState('Mathematics');
   const [unitId, setUnitId] = useState('');
@@ -140,7 +86,7 @@ function TeacherWorkspace({ data, update, setMessage }) {
   const [generating, setGenerating] = useState(false);
   const [pdfGenerated, setPdfGenerated] = useState(false);
   const [usePdfQuestions, setUsePdfQuestions] = useState(true);
-  const units = STARTER_LESSONS.filter((unit) => unit.grade === classroom?.grade && unit.subject === subject);
+  const units = STARTER_LESSONS.filter((unit) => unit.grade === classroom?.grade && unit.subject === subject && topicEnabled(data, unit.grade, unit.subject, unit.topic));
   const students = data.students.filter((student) => student.classIds.includes(classId));
   const selectUnit = (value) => {
     setUnitId(value);
@@ -174,6 +120,9 @@ function TeacherWorkspace({ data, update, setMessage }) {
         finalQuestions = generated.questions; finalSource = generated.source;
       }
       if (!classroom || !topic.trim() || !Number.isInteger(Number(minutes)) || Number(minutes) < 1 || Number(minutes) > 180 || finalQuestions.some((q) => !q.prompt.trim() || (q.type === 'fill_blank' && !String(q.answer).trim()) || (q.type === 'multiple_choice' && q.choices.some((choice) => !choice.trim())))) { setMessage('Complete the topic, time limit and every question and answer before assigning.'); return; }
+      if (academicTopics(classroom.grade, subject).includes(topic.trim()) && !topicEnabled(data, classroom.grade, subject, topic.trim())) {
+        setMessage('This built-in topic is not included in the current academic plan. Choose an available topic.'); return;
+      }
       let pdfId = null;
       if (file) pdfId = await storePdf(file);
       update((current) => assignLesson(current, { classId, grade: classroom.grade, subject, topic: topic.trim(), notes: notes.trim(), source: finalSource.trim(), pdfId, referenceId, pdfName: file?.name || '', target, minutes: Number(minutes), questions: finalQuestions, taughtOn: dateKey() }), 'Lesson and timed check-up saved and assigned.');
@@ -342,7 +291,7 @@ function StudentWorkspace({ data, update }) {
 function MaterialsWorkspace({ data, setMessage }) {
   const [grade, setGrade] = useState(1);
   const [subject, setSubject] = useState('Mathematics');
-  const units = STARTER_LESSONS.filter((item) => item.grade === grade && item.subject === subject);
+  const units = STARTER_LESSONS.filter((item) => item.grade === grade && item.subject === subject && topicEnabled(data, grade, subject, item.topic));
   const files = data.materials.filter((item) => item.grade === grade && item.subject === subject);
   return <section className="school-panel"><h2>Starter learning materials</h2><p>Original lessons with explanations, examples and mixed questions for Classes 1–6. They are not official CBSE textbooks.</p>
     <div className="school-filters"><label>Class<select value={grade} onChange={(event) => setGrade(Number(event.target.value))}>{[1,2,3,4,5,6].map((n) => <option key={n}>{n}</option>)}</select></label>

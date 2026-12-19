@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { learningEvidence } from '../services/learningEvidence';
 
-export default function LearningInsights({ data, classId }) {
+export default function LearningInsights({ data, classId, initialStudentId = '' }) {
   const students = data.students.filter((student) => student.classIds.includes(classId));
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(initialStudentId);
   const studentId = students.some((student) => student.id === selected) ? selected : students[0]?.id;
   const all = students.map((student) => ({ student, topics: learningEvidence(data, student.id, classId) }));
   const topics = all.find((item) => item.student.id === studentId)?.topics || [];
