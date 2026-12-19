@@ -6032,3 +6032,35 @@ body {
   .school-topbar { gap: 10px; }
   .school-row { align-items: flex-start; flex-wrap: wrap; }
 }
+
+.school-share-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.school-share-actions a { display: inline-block; padding: .65rem 1rem; border-radius: .6rem; background: #245b50; color: white; text-decoration: none; font-weight: 600; }
+
+.role-welcome { min-height: 100dvh; display: grid; place-items: center; padding: clamp(20px, 5vw, 64px); background: radial-gradient(ellipse at top left, #dff2e6, transparent 55%), #f8f5eb; color: #213f32; }
+.role-welcome-inner { width: min(100%, 1000px); }
+.role-welcome h1 { font-size: clamp(32px, 5vw, 60px); line-height: 1.08; margin: 12px 0; }
+.role-welcome-inner > p { font-size: clamp(15px, 2vw, 20px); }
+.role-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 32px 0; }
+.role-cards button { display: grid; gap: 12px; text-align: left; align-content: start; padding: 24px; border: 1px solid #cbded0; border-radius: 22px; color: #244936; background: #fff; font: inherit; cursor: pointer; box-shadow: 0 8px 25px #26473512; }
+.role-cards button:hover, .role-cards button:focus-visible { border-color: #28784e; box-shadow: 0 8px 25px #26473526; }
+.role-icon { font-size: 38px; }
+.role-cards strong { font-size: 24px; }
+.role-cards b { color: #27754c; margin-top: 8px; }
+.role-welcome .role-footnote { font-size: 14px; color: #526b59; }
+.interactive-pairs, .interactive-order, .lesson-explore, .activity-preview { display: grid; gap: 10px; }
+.interactive-pairs label { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
+.interactive-order { padding-left: 22px; }
+.interactive-order li { padding: 8px; border-radius: 10px; background: #edf6ed; }
+.interactive-order li span { margin-right: 8px; }
+.interactive-order button { margin: 2px; padding: 5px 9px; }
+.lesson-explore, .activity-preview { padding: 14px; border-radius: 14px; background: #eef6ed; margin: 10px 0; }
+.explore-stage, .insight-metrics, .block-lab { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.explore-stage span { font-size: 26px; }
+.block-lab { padding: 12px; background: #fff; border-radius: 12px; }
+.block-lab > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.block-lab i { display: block; width: 20px; height: 20px; border-radius: 5px; background: #51a875; }
+.block-lab i.yellow { background: #e5ad42; }
+.insight-metrics span { padding: 10px; border-radius: 10px; background: #edf6ed; }
+@media (max-width: 680px) { .role-cards { grid-template-columns: 1fr; gap: 10px; margin: 18px 0; } .role-cards button { padding: 16px; gap: 6px; } }
+.explore-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.explore-choices button[aria-pressed=true] { outline: 3px solid #d1a13e; }
