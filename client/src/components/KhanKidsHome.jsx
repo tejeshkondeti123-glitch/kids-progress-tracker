@@ -18,7 +18,7 @@ export default function KhanKidsHome({
 }) {
   const [isChildMenuOpen, setIsChildMenuOpen] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
-  const [mascotQuote, setMascotQuote] = useState('Welcome to Khan Academy Kids! Tap anywhere to learn & play!');
+  const [mascotQuote, setMascotQuote] = useState('Welcome to Jnana Pragathi! Tap anywhere to learn & play!');
   const [isMuted, setIsMuted] = useState(sounds.isMuted);
 
   const completedSet = new Set(courseProgress?.completedLevelIds || []);
@@ -433,7 +433,7 @@ export default function KhanKidsHome({
           <div className="game-modal-card library-modal">
             <div className="game-header">
               <div className="game-header-info">
-                <span className="game-badge">📚 Khan Academy Kids • Full Library</span>
+                <span className="game-badge">📚 Jnana Pragathi • Full Library</span>
               </div>
               <button
                 type="button"

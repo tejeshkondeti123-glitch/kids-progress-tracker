@@ -189,7 +189,7 @@ export default function ShapeSafariGame({
             <div className="live-sync-notice">
               <span>✨</span>
               <span>
-                <strong>Live Sync:</strong> Activity recorded in Khan Academy Kids database.
+                <strong>Live Sync:</strong> Activity recorded in Jnana Pragathi database.
                 Parent Companion shows updated skill mastery!
               </span>
             </div>

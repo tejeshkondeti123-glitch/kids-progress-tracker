@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">Jnana Pragathi</title>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#155e56"/>
+      <stop offset="1" stop-color="#123c43"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffe39a"/>
+      <stop offset="1" stop-color="#f1a936"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="92" height="92" rx="24" fill="url(#background)"/>
+  <path d="M48 18v5m-15 1 3 4m27-4-3 4M26 36l5 2m39-2-5 2" fill="none" stroke="#ffd27a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M35 43a13 13 0 0 1 26 0" fill="url(#sun)"/>
+  <path d="M48 52c-9-9-21-11-32-9v24c13-2 23 1 32 9 9-8 19-11 32-9V43c-11-2-23 0-32 9Z" fill="#fff5db"/>
+  <path d="M48 54v18M22 50c8 0 15 2 21 6m-21 2c8 0 15 2 21 6m31-14c-8 0-15 2-21 6m21 2c-8 0-15 2-21 6" fill="none" stroke="#c18b41" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M18 72c12-1 22 2 30 9 8-7 18-10 30-9" fill="none" stroke="#69c6a8" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

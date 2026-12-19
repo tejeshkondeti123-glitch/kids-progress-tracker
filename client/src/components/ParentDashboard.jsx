@@ -68,10 +68,10 @@ export default function ParentDashboard({
             type="button"
             className="btn-return-kids-app"
             onClick={onReturnToKidsApp}
-            aria-label="Return to Khan Academy Kids App"
+            aria-label="Return to Jnana Pragathi App"
           >
             <span aria-hidden="true">🏕️</span>
-            <span className="btn-return-text-desktop">← Return to Khan Academy Kids</span>
+            <span className="btn-return-text-desktop">← Return to Jnana Pragathi</span>
             <span className="btn-return-text-mobile">← Kids Camp</span>
           </button>
         </div>

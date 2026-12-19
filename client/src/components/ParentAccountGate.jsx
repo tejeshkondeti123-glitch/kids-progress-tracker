@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import BrandMark from './BrandMark';
 import { supabase } from '../services/supabase';
 
 export default function ParentAccountGate({ role, onBack }) {
@@ -30,7 +31,7 @@ export default function ParentAccountGate({ role, onBack }) {
   return (
     <main className="parent-account-screen">
       <section className="parent-account-card">
-        <div className="parent-account-icon" aria-hidden="true">🌱</div>
+        <BrandMark compact />
         <p className="parent-account-eyebrow">{role || 'SCHOOL'} WORKSPACE</p>
         <h1>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h1>
         <p className="parent-account-copy">Sign in to open your selected school workspace.</p>

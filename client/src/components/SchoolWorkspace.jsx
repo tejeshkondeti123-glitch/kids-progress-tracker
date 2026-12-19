@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import BrandMark from './BrandMark';
 import TeacherFamilyUpdates from './TeacherFamilyUpdates';
 import AdministratorWorkspace from './AdministratorWorkspace';
 import { academicTopics } from '../services/academicLibrary';
@@ -46,7 +47,7 @@ export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teac
     } catch (error) { setMessage(error.message || 'Could not save the change.'); return null; }
   };
   return <main className="school-workspace">
-    <header className="school-topbar">{onSignOut && <button className="school-back-button" onClick={onSignOut}>Sign out</button>}<button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>School workspace</h1></div></header>
+    <header className="school-topbar"><BrandMark compact />{onSignOut && <button className="school-back-button" onClick={onSignOut}>Sign out</button>}<button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>School workspace</h1></div></header>
     <div className="school-local-notice"><strong>Practice workspace</strong><span>Changes sync between tabs in this browser only. Use fictional student names here.</span></div>
     <nav className="school-tabs" aria-label="Workspace sections">
       <strong>{role} workspace</strong>
