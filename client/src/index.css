@@ -6064,3 +6064,15 @@ body {
 @media (max-width: 680px) { .role-cards { grid-template-columns: 1fr; gap: 10px; margin: 18px 0; } .role-cards button { padding: 16px; gap: 6px; } }
 .explore-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .explore-choices button[aria-pressed=true] { outline: 3px solid #d1a13e; }
+
+.student-workspace { display: grid; gap: 18px; max-width: 1200px; margin: 0 auto; }
+.student-workspace > .school-panel, .student-workspace .school-grid { width: 100%; box-sizing: border-box; }
+.library-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-top: 16px; }
+.library-card { display: grid; gap: 7px; align-content: start; border: 1px solid #d4e5d7; border-radius: 15px; padding: 14px; background: #f4f9f1; }
+.library-card > span { font-size: 32px; }
+.library-card small { color: #557260; }
+.activity-player { display: grid; gap: 12px; }
+.activity-visual { display: grid; gap: 6px; padding: 14px; border-radius: 12px; background: #eef7eb; font-size: clamp(20px, 4vw, 30px); }
+.activity-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.activity-feedback { background: #edf7ea; padding: 12px; border-radius: 10px; }
+.activity-player progress { width: 100%; accent-color: #26784e; }

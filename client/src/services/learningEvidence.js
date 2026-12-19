@@ -10,7 +10,7 @@ export function learningEvidence(data, studentId, classId) {
     if (!topics.has(key)) topics.set(key, { key, subject: lesson.subject, topic: lesson.topic, checks: new Map(), guided: 0, attempts: [] });
     const topic = topics.get(key);
     topic.attempts.push({ attempt, lesson });
-    if (lesson.kind === 'support') { topic.guided += 1; continue; }
+    if (lesson.kind === 'support' || lesson.kind === 'library') { topic.guided += 1; continue; }
     lesson.questions.forEach((question, index) => {
       const prompt = String(question.prompt || '').trim().toLocaleLowerCase();
       if (!prompt || typeof attempt.correct?.[index] !== 'boolean') return;

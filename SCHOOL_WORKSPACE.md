@@ -20,3 +20,11 @@ The library contains 71 original starter lessons across Classes 1–6 and severa
 This is a school workspace preview. Records, contacts and PDFs are saved in the current browser only. Role selection opens a preview and does not establish school membership or separate school accounts. Cross-device classroom records, automatic email/SMS delivery and a full interactive curriculum remain future work. Use fictional information for testing.
 
 The existing family learning components remain in the repository. The school opening experience now leads to the three school workspace choices.
+
+## Built-in student activities
+
+Students can open the built-in activity library directly from the Student workspace, even before a teacher assigns a lesson. Activities are filtered to the selected sample student's class and can be browsed by subject.
+
+The current library contains 96 activity cards across Classes 1–6, including visual counting, matching, ordering, quizzes and fill-in-the-blank practice. Each card provides feedback and records completed practice locally. Teachers can review practice and release results for family updates. Practice is treated as guided evidence in the learning journey.
+
+The library is a starter collection. It does not yet cover every CBSE topic.
