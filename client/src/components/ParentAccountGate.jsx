@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../services/supabase';
 
-export default function ParentAccountGate() {
+export default function ParentAccountGate({ role, onBack }) {
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,9 +31,9 @@ export default function ParentAccountGate() {
     <main className="parent-account-screen">
       <section className="parent-account-card">
         <div className="parent-account-icon" aria-hidden="true">🌱</div>
-        <p className="parent-account-eyebrow">KIDS LEARNING JOURNEY</p>
-        <h1>{mode === 'signup' ? 'Create your parent account' : 'Welcome back'}</h1>
-        <p className="parent-account-copy">Sign in to keep your child’s progress safe and available across your devices.</p>
+        <p className="parent-account-eyebrow">{role || 'SCHOOL'} WORKSPACE</p>
+        <h1>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h1>
+        <p className="parent-account-copy">Sign in to open your selected school workspace.</p>
         <form onSubmit={submit} className="parent-account-form">
           <label>Email address<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
           <label>Password<input type="password" minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
@@ -41,9 +41,10 @@ export default function ParentAccountGate() {
           <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}</button>
         </form>
         <button type="button" className="parent-account-toggle" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage(''); }}>
-          {mode === 'signup' ? 'Already have an account? Sign in' : 'New here? Create a parent account'}
+          {mode === 'signup' ? 'Already have an account? Sign in' : 'New here? Create an account'}
         </button>
-        <p className="parent-account-footnote">Your child’s learning records are private to your signed-in family account.</p>
+        <button type="button" className="parent-account-toggle" onClick={onBack}>Choose another role</button>
+        <p className="parent-account-footnote">School workspaces currently use sample records saved on this device.</p>
       </section>
     </main>
   );

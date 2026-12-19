@@ -8,7 +8,7 @@ const year = () => { const d = new Date(); const start = d.getMonth() < 3 ? d.ge
 
 function initialData() {
   const classroom = { id: id(), name: 'Class 1 A', grade: 1, year: year(), code: code(), teacher: 'Teacher A' };
-  const students = ['Student A', 'Student B', 'Student C'].map((alias) => ({ id: id(), alias, classIds: [classroom.id], parentCode: code() }));
+  const students = ['Student A', 'Student B', 'Student C'].map((alias) => ({ id: id(), alias, classIds: [classroom.id] }));
   return { classes: [classroom], students, lessons: [], attempts: [], sessions: [], notes: [], materials: [] };
 }
 
@@ -34,7 +34,7 @@ export function addClass(data, { name, grade, teacher, academicYear }) {
 export function joinClass(data, classCode, alias) {
   const classroom = data.classes.find((item) => item.code === classCode.trim().toUpperCase());
   if (!classroom) throw new Error('Class code not found on this device.');
-  const student = { id: id(), alias: alias.trim(), classIds: [classroom.id], parentCode: code() };
+  const student = { id: id(), alias: alias.trim(), classIds: [classroom.id] };
   return { data: { ...data, students: [...data.students, student] }, student };
 }
 
@@ -61,6 +61,9 @@ export function submitAttempt(data, sessionId, answers) {
   const lesson = data.lessons.find((item) => item.id === session.lessonId);
   const correct = lesson.questions.map((question, index) => {
     const answer = answers[index];
+    if (question.type === 'matching' || question.type === 'sequence') {
+      return Array.isArray(answer) && answer.length === question.answer.length && question.answer.every((value, i) => answer[i] === value);
+    }
     if (question.type === 'fill_blank') return String(answer ?? '').trim().toLocaleLowerCase() === String(question.answer).trim().toLocaleLowerCase();
     return answer === question.answer;
   });
@@ -70,7 +73,7 @@ export function submitAttempt(data, sessionId, answers) {
   const followUp = needsSupport ? {
     ...lesson, id: id(), kind: 'support', target: session.studentId, status: 'assigned',
     minutes: Math.max(5, Math.min(lesson.minutes, 10)), createdAt: new Date().toISOString(),
-    questions: [...lesson.questions].reverse().map((question) => ({ ...question, choices: [...question.choices] })),
+    questions: lesson.questions.filter((_, index) => !correct[index]).map((question) => ({ ...question, choices: [...question.choices] })),
   } : null;
   return { ...data, attempts: [...data.attempts, attempt], lessons: followUp ? [...data.lessons, followUp] : data.lessons };
 }
@@ -136,4 +139,10 @@ export async function openPdf(key) {
   const url = URL.createObjectURL(file);
   window.open(url, '_blank', 'noopener,noreferrer');
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+export function saveFamilyContact(data, studentId, contact) {
+  if (!data.students.some((student) => student.id === studentId)) throw new Error('Choose a student first.');
+  const contacts = data.familyContacts || [];
+  return { ...data, familyContacts: [...contacts.filter((item) => item.studentId !== studentId), { studentId, ...contact }] };
 }
