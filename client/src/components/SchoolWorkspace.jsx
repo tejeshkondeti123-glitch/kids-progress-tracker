@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import BrandMark from './BrandMark';
+import WorkspaceProfileSetup from './WorkspaceProfileSetup';
 import TeacherFamilyUpdates from './TeacherFamilyUpdates';
 import AdministratorWorkspace from './AdministratorWorkspace';
 import { academicTopics } from '../services/academicLibrary';
@@ -25,10 +26,12 @@ const emptyQuestions = () => [
   { type: 'fill_blank', prompt: '', choices: [], answer: '' },
 ];
 
-export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teacher' }) {
+export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teacher', accountId }) {
   const [data, setData] = useState(loadWorkspace);
   const [role, setRole] = useState(initialRole);
   const [message, setMessage] = useState('');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const profile = (data.accountProfiles || []).find((item) => item.accountId === accountId && item.role === role);
   useEffect(() => {
     const refresh = (event) => {
       if (event.key === STORAGE_KEY || event.key === null) setData(loadWorkspace());
@@ -46,16 +49,21 @@ export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teac
       return next;
     } catch (error) { setMessage(error.message || 'Could not save the change.'); return null; }
   };
+  if (accountId && (!profile || editingProfile)) {
+    return <WorkspaceProfileSetup accountId={accountId} role={role} profile={profile} update={update} message={message} onBack={onBack} onSignOut={onSignOut}
+      onDone={() => { setEditingProfile(false); setMessage(''); }}
+      onCancel={profile ? () => { setEditingProfile(false); setMessage(''); } : undefined} />;
+  }
   return <main className="school-workspace">
-    <header className="school-topbar"><BrandMark compact />{onSignOut && <button className="school-back-button" onClick={onSignOut}>Sign out</button>}<button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>School workspace</h1></div></header>
+    <header className="school-topbar"><BrandMark compact />{profile && <button className="school-back-button" onClick={() => { setMessage(''); setEditingProfile(true); }}>Edit profile</button>}{onSignOut && <button className="school-back-button" onClick={onSignOut}>Sign out</button>}<button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>{profile ? 'Welcome, ' + profile.name : 'School workspace'}</h1></div></header>
     <div className="school-local-notice"><strong>Practice workspace</strong><span>Changes sync between tabs in this browser only. Use fictional student names here.</span></div>
     <nav className="school-tabs" aria-label="Workspace sections">
       <strong>{role} workspace</strong>
     </nav>
     {message && <p className="school-message" role="status">{message}</p>}
     {role === 'Administrator' && <AdministratorWorkspace data={data} update={update} setMessage={setMessage} renderTeacher={(classId) => <TeacherWorkspace key={classId} initialClassId={classId} data={data} update={update} setMessage={setMessage} />} />}
-    {role === 'Teacher' && <TeacherWorkspace data={data} update={update} setMessage={setMessage} />}
-    {role === 'Student' && <StudentWorkspace data={data} update={update} />}
+    {role === 'Teacher' && <TeacherWorkspace data={data} update={update} setMessage={setMessage} initialClassId={data.classes.find((item) => item.teacher.toLocaleLowerCase() === profile?.name.toLocaleLowerCase())?.id} />}
+    {role === 'Student' && <StudentWorkspace data={data} update={update} initialStudentId={profile?.studentId} />}
     {role === 'Materials' && <MaterialsWorkspace data={data} setMessage={setMessage} />}
     <footer className="school-footer">Original starter lessons are planning aids. Confirm alignment with your school’s current CBSE plan and use PDFs you have permission to use.</footer>
   </main>;
@@ -225,8 +233,8 @@ function SupportSuggestions({ data, attempts }) {
   })}</div>;
 }
 
-function StudentWorkspace({ data, update }) {
-  const [studentId, setStudentId] = useState(data.students[0]?.id || '');
+function StudentWorkspace({ data, update, initialStudentId }) {
+  const [studentId, setStudentId] = useState(initialStudentId || data.students[0]?.id || '');
   const [active, setActive] = useState(null);
   const [answers, setAnswers] = useState({});
   const [now, setNow] = useState(Date.now());

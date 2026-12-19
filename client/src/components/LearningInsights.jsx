@@ -31,6 +31,7 @@ export default function LearningInsights({ data, classId, initialStudentId = '' 
     <section className="school-panel">
       <h2>Student learning journey</h2>
       <label>Student<select value={studentId || ''} onChange={(event) => setSelected(event.target.value)}>{students.map((student) => <option key={student.id} value={student.id}>{student.alias}</option>)}</select></label>
+      <StudentInterests student={students.find((student) => student.id === studentId)} />
       {!topics.length && <p>More evidence is needed. No activities recorded yet.</p>}
       {!!topics.length && <div className="insight-metrics"><span><b>{topics.reduce((sum, topic) => sum + topic.attempts.length, 0)}</b> activities</span><span><b>{Math.round(minutes / 60)}</b> minutes</span></div>}
       {topics.map((topic) => <article className="school-result-detail" key={topic.key}>
@@ -44,4 +45,14 @@ export default function LearningInsights({ data, classId, initialStudentId = '' 
       <p className="school-hint">These are suggestions based on recorded answers. Review the questions and classroom observations before making a teaching decision.</p>
     </section>
   </>;
+}
+
+function StudentInterests({ student }) {
+  const profile = student?.profile;
+  if (!profile) return <p className="school-hint">No interests shared yet.</p>;
+  return <article className="school-result-detail"><strong>Interests and activities</strong>
+    {[['Interests', profile.interests], ['Hobbies', profile.hobbies], ['Favourites', profile.favourites]].map(([label, values]) =>
+      <p key={label}><b>{label}</b> ? {values?.length ? values.join(', ') : 'Not shared'}</p>)}
+    <small>Use these preferences when planning classroom and extracurricular activities.</small>
+  </article>;
 }
