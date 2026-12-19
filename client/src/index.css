@@ -6076,3 +6076,26 @@ body {
 .activity-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .activity-feedback { background: #edf7ea; padding: 12px; border-radius: 10px; }
 .activity-player progress { width: 100%; accent-color: #26784e; }
+
+/* Teacher workspace navigation */
+.teacher-workspace { max-width: 1200px; margin: 0 auto; display: grid; gap: 18px; }
+.teacher-context { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 16px; align-items: end; width: 100%; box-sizing: border-box; }
+.teacher-context p { margin: 0; }
+.teacher-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.teacher-nav button { display: grid; gap: 4px; text-align: left; align-content: start; padding: 14px 16px; background: #fff; color: #284b36; border: 1px solid #cbdccb; border-radius: 13px; font: inherit; cursor: pointer; }
+.teacher-nav button small { color: #506a58; font-size: 12px; font-weight: 500; }
+.teacher-nav button[aria-current=page] { background: #26784e; color: #fff; border-color: #26784e; }
+.teacher-nav button[aria-current=page] small { color: #e1f2e4; }
+.teacher-nav button:focus-visible { outline: 3px solid #d39d30; outline-offset: 2px; }
+.teacher-section[hidden] { display: none; }
+.teacher-section:not([hidden]) { display: grid; gap: 16px; }
+.teacher-section > .school-panel { width: 100%; box-sizing: border-box; margin: 0; }
+.teacher-form-section { max-width: 850px; }
+@media (max-width: 760px) {
+  .teacher-context { grid-template-columns: 1fr; }
+  .teacher-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .teacher-nav button { padding: 10px; }
+  .teacher-nav button small { font-size: 11px; }
+}
