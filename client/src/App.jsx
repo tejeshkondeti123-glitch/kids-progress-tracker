@@ -31,6 +31,7 @@ import { supabase, isSupabaseConfigured } from './services/supabase';
 import ParentAccountGate from './components/ParentAccountGate';
 import ChildProfileSetup from './components/ChildProfileSetup';
 import SchoolWorkspace from './components/SchoolWorkspace';
+import RoleWelcome from './components/RoleWelcome';
 
 function LearningApp({ onOpenSchool }) {
   // Navigation mode: 'kids' (Khan Academy Kids App) | 'parent' (Parent Dashboard)
@@ -572,6 +573,7 @@ function LearningApp({ onOpenSchool }) {
 
 export default function App() {
   const [session, setSession] = useState(undefined);
+  const [role, setRole] = useState('');
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return undefined;
@@ -592,8 +594,9 @@ export default function App() {
     );
   }
   if (session === undefined) return <main className="parent-account-screen"><p>Loading your family space…</p></main>;
-  if (!session) return <ParentAccountGate />;
-  return <AuthenticatedWorkspace />;
+  if (!role) return <RoleWelcome onSelect={setRole} />;
+  if (!session) return <ParentAccountGate role={role} onBack={() => setRole('')} />;
+  return <SchoolWorkspace initialRole={role} onBack={() => setRole('')} onSignOut={async () => { await supabase.auth.signOut(); setRole(''); }} />;
 }
 
 function AuthenticatedWorkspace() {

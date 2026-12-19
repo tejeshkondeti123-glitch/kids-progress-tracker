@@ -1,3 +1,4 @@
+import { EXTRA_LESSONS } from './extraLessons.js';
 // Original teaching examples. Schools should align these with their current CBSE plan.
 // Each entry contains: topic, explanation, example, choices, correct choice, blank, answer, statement, truth.
 const units = {
@@ -64,13 +65,15 @@ const units = {
   },
 };
 
-export const STARTER_LESSONS = Object.entries(units).flatMap(([grade, subjects]) =>
+const baseLessons = Object.entries(units).flatMap(([grade, subjects]) =>
   Object.entries(subjects).map(([subject, row]) => ({
     id: `starter-${grade}-${subject.toLowerCase().replace(/[^a-z]+/g, '-')}`,
     grade: Number(grade), subject, topic: row[0], explanation: row[1], example: row[2],
     check: { prompt: row[3][0], choices: row[3].slice(1), answer: row[4], blankPrompt: row[5], blankAnswer: row[6], statement: row[7], truth: row[8] },
   })),
 );
+
+export const STARTER_LESSONS = [...baseLessons, ...EXTRA_LESSONS];
 
 export function starterQuestions(unit) {
   const { check } = unit;
