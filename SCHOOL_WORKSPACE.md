@@ -34,3 +34,9 @@ The library is a starter collection. It does not yet cover every CBSE topic.
 Administrator enrollment and teacher assignments are shared between tabs on the same browser and origin. In Student, select the enrolled student and the class used by the teacher. The assignment list updates when another tab saves a change.
 
 Separate browsers, accounts on different devices and school-wide live sharing are not connected by this preview. A shared school data service is still needed for that workflow.
+
+## Administrator tools
+
+The Administrator workspace has separate sections for the school overview, teachers, students, classes, academics and learning reports. Administrators can add sample teachers and students, assign teachers to classes, open the selected teacher workspace and review student learning journeys.
+
+Academic plans select which built-in topics are available for each class and subject. Teachers can still create custom activities. Uploaded school PDFs remain in the current browser. These tools manage the local preview roster and do not create separate school login accounts.
