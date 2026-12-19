@@ -597,7 +597,7 @@ export default function App() {
   if (session === undefined) return <main className="parent-account-screen"><p>Loading your family space…</p></main>;
   if (!role) return <RoleWelcome onSelect={setRole} />;
   if (!session) return <ParentAccountGate role={role} onBack={() => setRole('')} />;
-  return <SchoolWorkspace initialRole={role} onBack={() => setRole('')} onSignOut={async () => { await supabase.auth.signOut(); setRole(''); }} />;
+  return <SchoolWorkspace initialRole={role} accountId={session.user.id} onBack={() => setRole('')} onSignOut={async () => { await supabase.auth.signOut(); setRole(''); }} />;
 }
 
 function AuthenticatedWorkspace() {

@@ -6114,3 +6114,7 @@ body {
   .jnana-mark { width: 55px; height: 55px; }
   .jnana-brand { gap: 9px; }
 }
+
+.profile-setup { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.profile-setup .parent-account-form label small { font-weight: 500; color: #587061; }
+.profile-setup .parent-account-form { gap: 11px; }

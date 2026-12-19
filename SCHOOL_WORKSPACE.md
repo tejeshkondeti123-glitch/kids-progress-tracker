@@ -40,3 +40,7 @@ Separate browsers, accounts on different devices and school-wide live sharing ar
 The Administrator workspace has separate sections for the school overview, teachers, students, classes, academics and learning reports. Administrators can add sample teachers and students, assign teachers to classes, open the selected teacher workspace and review student learning journeys.
 
 Academic plans select which built-in topics are available for each class and subject. Teachers can still create custom activities. Uploaded school PDFs remain in the current browser. These tools manage the local preview roster and do not create separate school login accounts.
+
+## Personal welcomes
+
+After signing in, each workspace asks for a name and optional interests, hobbies and favourites. The workspace welcomes the person by name. Student interests are shown in the teacher's student learning journey for activity planning. A class code can link the student to a matching sample roster entry in this browser. Profiles and classroom records remain local to the browser.

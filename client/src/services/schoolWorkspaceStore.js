@@ -193,3 +193,40 @@ export function saveAcademicPlan(data, grade, subject, topics) {
   const plan = { grade: Number(grade), subject, topics: [...new Set(topics)], updatedAt: new Date().toISOString() };
   return { ...data, academicPlans: [...(data.academicPlans || []).filter((item) => item.grade !== plan.grade || item.subject !== subject), plan] };
 }
+
+export function saveWorkspaceProfile(data, accountId, role, details) {
+  if (!accountId || !details.name.trim()) throw new Error('Enter your name to continue.');
+  const profiles = data.accountProfiles || [];
+  const previous = profiles.find((item) => item.accountId === accountId && item.role === role);
+  const list = (value) => [...new Set(String(value || '').split(/[,\n]/).map((item) => item.trim()).filter(Boolean))].slice(0, 12);
+  const profile = {
+    accountId, role, name: details.name.trim(),
+    interests: list(details.interests), hobbies: list(details.hobbies), favourites: list(details.favourites),
+    studentId: previous?.studentId || ''
+  };
+  let next = data;
+  if (role === 'Student') {
+    let studentId = profile.studentId;
+    if (!studentId && details.classCode?.trim()) {
+      const classroom = data.classes.find((item) => item.code === details.classCode.trim().toUpperCase());
+      if (!classroom) throw new Error('Class code not found in this browser.');
+      const matches = data.students.filter((item) => item.classIds.includes(classroom.id) && item.alias.toLocaleLowerCase() === profile.name.toLocaleLowerCase());
+      if (matches.length > 1) throw new Error('More than one student has this name. Ask the administrator to distinguish the roster names.');
+      if (matches.length) studentId = matches[0].id;
+      else {
+        const enrolled = enrollStudent(next, classroom.id, profile.name);
+        next = enrolled.data; studentId = enrolled.student.id;
+      }
+    }
+    if (!studentId) {
+      const student = { id: id(), alias: profile.name, classIds: [] };
+      next = { ...next, students: [...next.students, student] }; studentId = student.id;
+    }
+    profile.studentId = studentId;
+    next = { ...next, students: next.students.map((student) => student.id === studentId ? {
+      ...student, alias: profile.name,
+      profile: { interests: profile.interests, hobbies: profile.hobbies, favourites: profile.favourites }
+    } : student) };
+  }
+  return { data: { ...next, accountProfiles: [...profiles.filter((item) => !(item.accountId === accountId && item.role === role)), profile] }, profile };
+}
