@@ -28,3 +28,9 @@ Students can open the built-in activity library directly from the Student worksp
 The current library contains 96 activity cards across Classes 1–6, including visual counting, matching, ordering, quizzes and fill-in-the-blank practice. Each card provides feedback and records completed practice locally. Teachers can review practice and release results for family updates. Practice is treated as guided evidence in the learning journey.
 
 The library is a starter collection. It does not yet cover every CBSE topic.
+
+## Classroom synchronization
+
+Administrator enrollment and teacher assignments are shared between tabs on the same browser and origin. In Student, select the enrolled student and the class used by the teacher. The assignment list updates when another tab saves a change.
+
+Separate browsers, accounts on different devices and school-wide live sharing are not connected by this preview. A shared school data service is still needed for that workflow.
