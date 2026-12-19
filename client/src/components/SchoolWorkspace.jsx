@@ -7,8 +7,8 @@ import LearningInsights from './LearningInsights';
 import StudentActivityLibrary from './StudentActivityLibrary';
 import { STARTER_LESSONS, starterQuestions } from '../services/starterLessonContent';
 import {
-  addClass, addMaterial, assignLesson, buildStarterQuestions, getPdfFile, joinClass, loadWorkspace,
-  openPdf, promoteStudent, releaseLesson, saveWorkspace, startAttempt, storePdf, submitAttempt,
+  addClass, addMaterial, assignLesson, buildStarterQuestions, enrollStudent, getPdfFile, joinClass, loadWorkspace,
+  openPdf, promoteStudent, releaseLesson, saveWorkspace, startAttempt, STORAGE_KEY, storePdf, studentClassLessons, submitAttempt,
 } from '../services/schoolWorkspaceStore';
 
 const SUBJECTS = ['English', 'Hindi', 'Mathematics', 'EVS', 'Science', 'Social Science', 'Computer Literacy', 'Arts', 'Music', 'Physical Education'];
@@ -27,32 +27,40 @@ export default function SchoolWorkspace({ onBack, onSignOut, initialRole = 'Teac
   const [role, setRole] = useState(initialRole);
   const [message, setMessage] = useState('');
   useEffect(() => {
-    try { saveWorkspace(data); } catch { setMessage('This browser could not save the workspace. Check available device storage.'); }
-  }, [data]);
+    const refresh = (event) => {
+      if (event.key === STORAGE_KEY || event.key === null) setData(loadWorkspace());
+    };
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, []);
   const update = (action, notice) => {
     try {
-      const next = action(data);
-      setData(next?.data || next);
+      const next = action(loadWorkspace());
+      const workspace = next?.data || next;
+      saveWorkspace(workspace);
+      setData(workspace);
       if (notice) setMessage(notice);
       return next;
     } catch (error) { setMessage(error.message || 'Could not save the change.'); return null; }
   };
   return <main className="school-workspace">
     <header className="school-topbar">{onSignOut && <button className="school-back-button" onClick={onSignOut}>Sign out</button>}<button className="school-back-button" onClick={onBack}>← Workspaces</button><div><span className="school-eyebrow">CLASSROOM + FAMILY LEARNING</span><h1>School workspace</h1></div></header>
-    <div className="school-local-notice"><strong>Practice workspace</strong><span>Changes and sample records are saved on this device only. Use fictional student names here.</span></div>
+    <div className="school-local-notice"><strong>Practice workspace</strong><span>Changes sync between tabs in this browser only. Use fictional student names here.</span></div>
     <nav className="school-tabs" aria-label="Workspace sections">
       {initialRole === 'Administrator' ? ['Administrator', 'Materials'].map((item) => <button key={item} className={role === item ? 'active' : ''} onClick={() => { setRole(item); setMessage(''); }}>{item}</button>) : <strong>{role} workspace</strong>}
     </nav>
     {message && <p className="school-message" role="status">{message}</p>}
-    {role === 'Administrator' && <AdminWorkspace data={data} update={update} setData={setData} setMessage={setMessage} />}
-    {role === 'Teacher' && <TeacherWorkspace data={data} update={update} setData={setData} setMessage={setMessage} />}
+    {role === 'Administrator' && <AdminWorkspace data={data} update={update} setMessage={setMessage} />}
+    {role === 'Teacher' && <TeacherWorkspace data={data} update={update} setMessage={setMessage} />}
     {role === 'Student' && <StudentWorkspace data={data} update={update} />}
     {role === 'Materials' && <MaterialsWorkspace data={data} setMessage={setMessage} />}
     <footer className="school-footer">Original starter lessons are planning aids. Confirm alignment with your school’s current CBSE plan and use PDFs you have permission to use.</footer>
   </main>;
 }
 
-function AdminWorkspace({ data, update, setData, setMessage }) {
+function AdminWorkspace({ data, update, setMessage }) {
+  const [newStudentName, setNewStudentName] = useState('');
+  const [enrollClass, setEnrollClass] = useState('');
   const [studentId, setStudentId] = useState('');
   const [classId, setClassId] = useState('');
   const [grade, setGrade] = useState(1);
@@ -69,9 +77,8 @@ function AdminWorkspace({ data, update, setData, setMessage }) {
     try {
       if (!file) throw new Error('Choose a PDF first.');
       const pdfId = await storePdf(file);
-      const next = addMaterial(data, { title: title.trim(), grade, subject, pdfId, fileName: file.name, owner: 'School' });
-      setData(next.data); setFile(null); setTitle(''); event.currentTarget?.reset();
-      setMessage('Shared school PDF saved on this device.');
+      const next = update((current) => addMaterial(current, { title: title.trim(), grade, subject, pdfId, fileName: file.name, owner: 'School' }), 'School PDF saved in this browser.');
+      if (next) { setFile(null); setTitle(''); }
     } catch (error) { setMessage(error.message); }
   };
   return <div className="school-grid">
@@ -81,6 +88,17 @@ function AdminWorkspace({ data, update, setData, setMessage }) {
       <label>Teacher label<input name="teacher" required placeholder="Teacher B" /></label>
       <label>Academic year<input name="year" required placeholder="2026-27" /></label><button>Create class</button>
     </form><div className="school-list">{data.classes.map((item) => <article className="school-row" key={item.id}><div><strong>{item.name}</strong><small>{item.teacher} · {item.year}</small></div><code>{item.code}</code></article>)}</div></section>
+    <section className="school-panel"><h2>Enroll a sample student</h2><p>Add a student to a class so its assignments appear in the Student workspace.</p>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        const next = update((current) => enrollStudent(current, enrollClass, newStudentName), 'Sample student enrolled.');
+        if (next) setNewStudentName('');
+      }}>
+        <label>Sample student name<input required value={newStudentName} onChange={(event) => setNewStudentName(event.target.value)} /></label>
+        <label>Class<select required value={enrollClass} onChange={(event) => setEnrollClass(event.target.value)}><option value="">Choose class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <button>Enroll student</button>
+      </form>
+    </section>
     <section className="school-panel"><h2>Move a student to a new class</h2><p>Earlier records stay with the sample student.</p><form onSubmit={(event) => { event.preventDefault(); update((current) => promoteStudent(current, studentId, classId), 'Class history updated.'); }}>
       <label>Sample student<select required value={studentId} onChange={(event) => setStudentId(event.target.value)}><option value="">Choose student</option>{data.students.map((item) => <option key={item.id} value={item.id}>{item.alias}</option>)}</select></label>
       <label>New class<select required value={classId} onChange={(event) => setClassId(event.target.value)}><option value="">Choose class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.year}</option>)}</select></label><button>Save new class</button>
@@ -96,7 +114,7 @@ function AdminWorkspace({ data, update, setData, setMessage }) {
   </div>;
 }
 
-function TeacherWorkspace({ data, update, setData, setMessage }) {
+function TeacherWorkspace({ data, update, setMessage }) {
   const [section, setSection] = useState('dashboard');
   const teachers = [...new Set(data.classes.map((item) => item.teacher))];
   const [teacher, setTeacher] = useState(teachers[0] || '');
@@ -264,10 +282,12 @@ function StudentWorkspace({ data, update }) {
   const [now, setNow] = useState(Date.now());
   const [message, setMessage] = useState('');
   const [joinCode, setJoinCode] = useState('');
-  const [alias, setAlias] = useState('');
   const sent = useRef(false);
   const student = data.students.find((item) => item.id === studentId);
-  const lessons = data.lessons.filter((item) => student?.classIds.includes(item.classId) && (item.target === 'all' || item.target === studentId));
+  const enrolledClasses = (student?.classIds || []).map((id) => data.classes.find((item) => item.id === id)).filter(Boolean);
+  const [selectedClass, setSelectedClass] = useState('');
+  const classId = enrolledClasses.some((item) => item.id === selectedClass) ? selectedClass : enrolledClasses.at(-1)?.id || '';
+  const lessons = studentClassLessons(data, studentId, classId).filter((item) => item.kind !== 'library');
   const current = active ? data.lessons.find((item) => item.id === active.lessonId) : null;
   const secondsLeft = active && current ? Math.max(0, Math.ceil((active.startedAt + current.minutes * 60000 - now) / 1000)) : 0;
   useEffect(() => { if (!active) return undefined; const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, [active]);
@@ -285,22 +305,27 @@ function StudentWorkspace({ data, update }) {
   };
   const join = (event) => {
     event.preventDefault();
-    const next = update((old) => joinClass(old, joinCode, alias), 'Sample student joined the class.');
-    if (next) { setStudentId(next.student.id); setJoinCode(''); setAlias(''); }
+    const next = update((old) => joinClass(old, joinCode, '', studentId), 'Sample student joined the class.');
+    if (next) { setStudentId(next.student.id); setSelectedClass(next.student.classIds.at(-1)); setJoinCode(''); }
   };
   const classroom = data.classes.filter((item) => student?.classIds.includes(item.id)).at(-1);
   return <div className="student-workspace">
     <section className="school-panel"><h2>Student learning</h2>
-      <label>Sample student<select disabled={Boolean(active)} value={studentId} onChange={(event) => { setStudentId(event.target.value); setMessage(''); }}>{data.students.map((item) => <option key={item.id} value={item.id}>{item.alias}</option>)}</select></label>
+      <label>Sample student<select disabled={Boolean(active)} value={studentId} onChange={(event) => { setStudentId(event.target.value); setSelectedClass(''); setMessage(''); }}>{data.students.map((item) => <option key={item.id} value={item.id}>{item.alias}</option>)}</select></label>
+      <label>Class<select disabled={Boolean(active)} value={classId} onChange={(event) => { setSelectedClass(event.target.value); setMessage(''); }}>
+        {!enrolledClasses.length && <option value="">No class enrolled</option>}
+        {enrolledClasses.map((item) => <option key={item.id} value={item.id}>{item.name} - {item.year}</option>)}
+      </select></label>
     </section>
-    <StudentActivityLibrary key={studentId + ':' + (classroom?.id || '')} data={data} studentId={studentId} classId={classroom?.id} update={update} disabled={Boolean(active)} />
-    <div className="school-grid"><section className="school-panel"><h2>Teacher-assigned activities</h2>
+    <StudentActivityLibrary key={studentId + ':' + classId} data={data} studentId={studentId} classId={classId} update={update} disabled={Boolean(active)} />
+    <div className="school-grid"><section className="school-panel"><h2>Teacher-assigned activities</h2><p>Showing assignments for the selected class.</p>
     <details><summary>Join a class with a code</summary><form onSubmit={join}>
-      <label>Fictional student name<input required value={alias} onChange={(event) => setAlias(event.target.value)} /></label>
+      <p>Join the selected sample student to a class using its code.</p>
       <label>Class code<input required value={joinCode} onChange={(event) => setJoinCode(event.target.value)} /></label><button>Join class</button>
     </form></details>
-    <p className="school-message">{message}</p>
-    {!lessons.length && <p>No check-ups assigned yet.</p>}
+    {classId && <p><strong>{data.classes.find((item) => item.id === classId)?.name}</strong> - {lessons.length} assigned or completed activities</p>}
+    <p className="school-message" role="status">{message}</p>
+    {!lessons.length && <p>No teacher assignments for this class yet. You can still use the built-in activity library.</p>}
     {lessons.map((lesson) => {
       const attempt = data.attempts.find((item) => item.lessonId === lesson.id && item.studentId === studentId);
       return <article className="school-row" key={lesson.id}><div><strong>{lesson.topic}</strong><small>{lesson.subject} · {lesson.minutes} minutes{lesson.kind === 'support' ? ' · Guided practice' : ''}</small><details><summary>Read lesson notes</summary><LessonExplore lesson={lesson} />{lesson.source && <small>Source: {lesson.source}</small>}{(lesson.pdfId || lesson.referenceId) && <button type="button" onClick={() => { const ref = data.materials.find((item) => item.id === lesson.referenceId); openPdf(lesson.pdfId || ref?.pdfId).catch((error) => setMessage(error.message)); }}>Open PDF</button>}</details>{attempt && lesson.status === 'released' && <><small>Result: {percent(attempt)}% · {attempt.correct.filter(Boolean).length}/{attempt.total} correct</small><details><summary>Review feedback</summary>{lesson.questions.map((q, index) => <p key={index}>{q.prompt} — {attempt.correct[index] ? 'Correct' : 'Revisit this answer'}. Correct answer: {q.type === 'multiple_choice' ? q.choices[q.answer] : q.type === 'matching' || q.type === 'sequence' ? q.answer.map((n) => q.choices[n]).join(' ? ') : String(q.answer)}. {q.explanation}</p>)}</details></>}{attempt && lesson.status !== 'released' && <small>Submitted · awaiting teacher release</small>}</div>

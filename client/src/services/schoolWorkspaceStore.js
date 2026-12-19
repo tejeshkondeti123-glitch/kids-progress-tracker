@@ -1,6 +1,6 @@
-import { STARTER_LESSONS, starterQuestions } from './starterLessonContent';
+import { STARTER_LESSONS, starterQuestions } from './starterLessonContent.js';
 
-const STORAGE_KEY = 'learning-school-workspace-demo-v1';
+export const STORAGE_KEY = 'learning-school-workspace-demo-v1';
 const id = () => crypto.randomUUID();
 const code = () => crypto.randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase();
 const today = () => new Date().toISOString().slice(0, 10);
@@ -31,15 +31,35 @@ export function addClass(data, { name, grade, teacher, academicYear }) {
   return { data: { ...data, classes: [...data.classes, classroom] }, classroom };
 }
 
-export function joinClass(data, classCode, alias) {
+export function joinClass(data, classCode, alias, studentId = '') {
   const classroom = data.classes.find((item) => item.code === classCode.trim().toUpperCase());
-  if (!classroom) throw new Error('Class code not found on this device.');
+  if (!classroom) throw new Error('Class code not found in this browser.');
+  if (studentId) {
+    const existing = data.students.find((student) => student.id === studentId);
+    if (!existing) throw new Error('Choose an existing student.');
+    const student = { ...existing, classIds: [...existing.classIds.filter((value) => value !== classroom.id), classroom.id] };
+    return { data: { ...data, students: data.students.map((item) => item.id === studentId ? student : item) }, student };
+  }
+  if (!alias?.trim()) throw new Error('Enter a sample student name.');
   const student = { id: id(), alias: alias.trim(), classIds: [classroom.id] };
   return { data: { ...data, students: [...data.students, student] }, student };
 }
 
+export function enrollStudent(data, classId, alias) {
+  if (!data.classes.some((item) => item.id === classId) || !alias.trim()) throw new Error('Choose a class and enter a sample student name.');
+  const student = { id: id(), alias: alias.trim(), classIds: [classId] };
+  return { data: { ...data, students: [...data.students, student] }, student };
+}
+
+export function studentClassLessons(data, studentId, classId) {
+  const student = data.students.find((item) => item.id === studentId);
+  if (!student?.classIds.includes(classId)) return [];
+  return data.lessons.filter((lesson) => lesson.classId === classId && (lesson.target === 'all' || lesson.target === studentId));
+}
+
 export function promoteStudent(data, studentId, classId) {
-  return { ...data, students: data.students.map((student) => student.id === studentId ? { ...student, classIds: [...new Set([...student.classIds, classId])] } : student) };
+  if (!data.classes.some((item) => item.id === classId) || !data.students.some((item) => item.id === studentId)) throw new Error('Choose a student and class.');
+  return { ...data, students: data.students.map((student) => student.id === studentId ? { ...student, classIds: [...student.classIds.filter((value) => value !== classId), classId] } : student) };
 }
 
 export function assignLesson(data, lesson) {
